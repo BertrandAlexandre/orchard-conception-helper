@@ -1,0 +1,28 @@
+{
+  "name": "orchard-conception-helper",
+  "version": "1.0.0",
+  "description": "Application web pour concevoir un verger sur une carte",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "leaflet": "^1.9.4",
+    "lucide": "^1.91.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

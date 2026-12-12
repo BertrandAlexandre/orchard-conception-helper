@@ -1,0 +1,59 @@
+/** Création et modification d'un verger. Toutes les fonctions renvoient un nouvel objet. */
+import { snapPosition } from './geo';
+import type { Orchard, Ring, Tree } from './types';
+
+export const EMPTY_ORCHARD: Orchard = { zone: [], trees: [] };
+
+export const PLANTING_YEAR_LIMITS = { min: 1500, max: 2200 } as const;
+
+let nextTreeNumber = 1;
+
+/** Crée un arbre avec un identifiant unique pour la session. */
+export function createTree(data: Omit<Tree, 'id'>): Tree {
+  return { ...data, position: snapPosition(data.position), id: `tree-${nextTreeNumber++}` };
+}
+
+export function addTree(orchard: Orchard, tree: Tree): Orchard {
+  return { ...orchard, trees: [...orchard.trees, tree] };
+}
+
+export function updateTree(
+  orchard: Orchard,
+  id: string,
+  changes: Partial<Omit<Tree, 'id'>>,
+): Orchard {
+  return {
+    ...orchard,
+    trees: orchard.trees.map((tree) => (tree.id === id ? { ...tree, ...changes } : tree)),
+  };
+}
+
+export function removeTree(orchard: Orchard, id: string): Orchard {
+  return { ...orchard, trees: orchard.trees.filter((tree) => tree.id !== id) };
+}
+
+export function addRings(orchard: Orchard, rings: readonly Ring[]): Orchard {
+  return { ...orchard, zone: [...orchard.zone, ...rings.map((ring) => ring.map(snapPosition))] };
+}
+
+export function replaceRing(orchard: Orchard, index: number, ring: Ring): Orchard {
+  return {
+    ...orchard,
+    zone: orchard.zone.map((current, i) => (i === index ? ring.map(snapPosition) : current)),
+  };
+}
+
+export function removeRing(orchard: Orchard, index: number): Orchard {
+  return { ...orchard, zone: orchard.zone.filter((_, i) => i !== index) };
+}
+
+/** Informations complémentaires renseignées : variété, puis provenance et année. */
+export function treeDetails({ variety, origin, plantingYear }: Tree): string[] {
+  const provenance = [origin, plantingYear].filter(Boolean).join(', ');
+  return [variety, provenance].filter(Boolean);
+}
+
+/** Nom complet, par exemple « Pommier Reinette grise ». */
+export function fullTreeName({ species, variety }: Pick<Tree, 'species' | 'variety'>): string {
+  return variety ? `${species} ${variety}` : species;
+}

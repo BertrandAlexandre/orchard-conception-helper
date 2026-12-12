@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "name": "Catalogue par défaut",
+  "species": [
+    {
+      "name": "Abricotier",
+      "category": "Arbres fruitiers",
+      "height": 5,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Bergeron" },
+        { "name": "Luizet" },
+        { "name": "Polonais" },
+        { "name": "Pêche de Nancy" },
+        { "name": "Rouge du Roussillon" }
+      ]
+    },
+    {
+      "name": "Amandier",
+      "category": "Arbres à fruits à coque",
+      "height": 6,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Ferraduel" },
+        { "name": "Ferragnès" },
+        { "name": "Lauranne" },
+        { "name": "Princesse" }
+      ]
+    },
+    {
+      "name": "Argousier",
+      "category": "Arbustes fruitiers",
+      "height": 3,
+      "diameter": 3,
+      "varieties": [
+        { "name": "Hergo" },
+        { "name": "Leikora" },
+        { "name": "Pollmix" }
+      ]
+    },
+    {
+      "name": "Aulne glutineux",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 18,
+      "diameter": 8,
+      "varieties": []
+    },
+    {
+      "name": "Bouleau verruqueux",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 18,
+      "diameter": 8,
+      "varieties": []
+    },
+    {
+      "name": "Cassissier",
+      "category": "Arbustes fruitiers",
+      "height": 1.5,
+      "diameter": 1.4,
+      "varieties": [
+        { "name": "Andega" },
+        { "name": "Noir de Bourgogne" },
+        { "name": "Titania" }
+      ]
+    },
+    {
+      "name": "Cerisier",
+      "category": "Arbres fruitiers",
+      "height": 8,
+      "diameter": 7,
+      "varieties": [
+        { "name": "Burlat" },
+        { "name": "Cœur de Pigeon" },
+        { "name": "Montmorency", "height": 5, "diameter": 5 },
+        { "name": "Napoléon" },
+        { "name": "Reverchon" },
+        { "name": "Summit" },
+        { "name": "Sunburst", "height": 6, "diameter": 6 },
+        { "name": "Van" }
+      ]
+    },
+    {
+      "name": "Charme commun",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 16,
+      "diameter": 10,
+      "varieties": []
+    },
+    {
+      "name": "Châtaignier",
+      "category": "Arbres à fruits à coque",
+      "height": 18,
+      "diameter": 12,
+      "varieties": [
+        { "name": "Bouche de Bétizac", "height": 12, "diameter": 10 },
+        { "name": "Comballe" },
+        { "name": "Marigoule", "height": 12, "diameter": 10 },
+        { "name": "Maraval", "height": 10, "diameter": 8 },
+        { "name": "Marron de Lyon" }
+      ]
+    },
+    {
+      "name": "Chêne pédonculé",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 25,
+      "diameter": 16,
+      "varieties": []
+    },
+    {
+      "name": "Cognassier",
+      "category": "Arbres fruitiers",
+      "height": 4.5,
+      "diameter": 4.4,
+      "varieties": [
+        { "name": "Champion" },
+        { "name": "Géant de Vranja" },
+        { "name": "Portugal" }
+      ]
+    },
+    {
+      "name": "Cormier",
+      "category": "Arbres fruitiers",
+      "height": 14,
+      "diameter": 10,
+      "varieties": []
+    },
+    {
+      "name": "Cornouiller mâle",
+      "category": "Arbustes fruitiers",
+      "height": 4,
+      "diameter": 4,
+      "varieties": [
+        { "name": "Jolico" }
+      ]
+    },
+    {
+      "name": "Érable champêtre",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 12,
+      "diameter": 9,
+      "varieties": []
+    },
+    {
+      "name": "Feijoa",
+      "category": "Arbustes fruitiers",
+      "height": 3,
+      "diameter": 3,
+      "varieties": [
+        { "name": "Mammouth" },
+        { "name": "Triumph" }
+      ]
+    },
+    {
+      "name": "Figuier",
+      "category": "Arbres fruitiers",
+      "height": 5,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Brown Turkey" },
+        { "name": "Dauphine" },
+        { "name": "Goutte d'Or" },
+        { "name": "Madeleine des deux saisons" },
+        { "name": "Pastilière", "height": 3, "diameter": 3 },
+        { "name": "Ronde de Bordeaux" },
+        { "name": "Violette de Solliès" }
+      ]
+    },
+    {
+      "name": "Framboisier",
+      "category": "Arbustes fruitiers",
+      "height": 1.6,
+      "diameter": 0.8,
+      "varieties": [
+        { "name": "Fallgold" },
+        { "name": "Heritage" },
+        { "name": "Malling Promise" },
+        { "name": "Zeva" }
+      ]
+    },
+    {
+      "name": "Frêne élevé",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 25,
+      "diameter": 14,
+      "varieties": []
+    },
+    {
+      "name": "Grenadier",
+      "category": "Arbres fruitiers",
+      "height": 4,
+      "diameter": 3.6,
+      "varieties": [
+        { "name": "Fina Tendral" },
+        { "name": "Mollar de Elche" },
+        { "name": "Provence" }
+      ]
+    },
+    {
+      "name": "Groseillier",
+      "category": "Arbustes fruitiers",
+      "height": 1.4,
+      "diameter": 1.2,
+      "varieties": [
+        { "name": "Jonkheer van Tets" },
+        { "name": "Junifer" },
+        { "name": "Versaillaise blanche" }
+      ]
+    },
+    {
+      "name": "Hêtre commun",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 25,
+      "diameter": 16,
+      "varieties": [
+        { "name": "Pourpre" }
+      ]
+    },
+    {
+      "name": "Kaki",
+      "category": "Arbres fruitiers",
+      "height": 7,
+      "diameter": 6,
+      "varieties": [
+        { "name": "Fuyu" },
+        { "name": "Hana Fuyu", "height": 4, "diameter": 4 },
+        { "name": "Muscat" },
+        { "name": "Rojo Brillante" }
+      ]
+    },
+    {
+      "name": "Merisier",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 18,
+      "diameter": 10,
+      "varieties": []
+    },
+    {
+      "name": "Mûrier noir",
+      "category": "Arbres fruitiers",
+      "height": 8,
+      "diameter": 8,
+      "varieties": []
+    },
+    {
+      "name": "Nectarinier",
+      "category": "Arbres fruitiers",
+      "height": 4,
+      "diameter": 4,
+      "varieties": [
+        { "name": "Fantasia" },
+        { "name": "Morton" },
+        { "name": "Nectared" }
+      ]
+    },
+    {
+      "name": "Néflier",
+      "category": "Arbres fruitiers",
+      "height": 5,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Géant d'Evreinoff" },
+        { "name": "Monstrueuse de Hollande" },
+        { "name": "Nottingham" }
+      ]
+    },
+    {
+      "name": "Noisetier",
+      "category": "Arbres à fruits à coque",
+      "height": 5,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Ennis" },
+        { "name": "Fertile de Coutard" },
+        { "name": "Longue d'Espagne" },
+        { "name": "Merveille de Bollwiller" },
+        { "name": "Segorbe" }
+      ]
+    },
+    {
+      "name": "Noyer",
+      "category": "Arbres à fruits à coque",
+      "height": 16,
+      "diameter": 13,
+      "varieties": [
+        { "name": "Fernor", "height": 12, "diameter": 10 },
+        { "name": "Franquette" },
+        { "name": "Lara", "height": 10, "diameter": 8 },
+        { "name": "Mayette" },
+        { "name": "Parisienne" }
+      ]
+    },
+    {
+      "name": "Olivier",
+      "category": "Arbres fruitiers",
+      "height": 6,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Aglandau" },
+        { "name": "Bouteillan" },
+        { "name": "Cailletier" },
+        { "name": "Lucques" },
+        { "name": "Picholine" }
+      ]
+    },
+    {
+      "name": "Pêcher",
+      "category": "Arbres fruitiers",
+      "height": 4,
+      "diameter": 4,
+      "varieties": [
+        { "name": "Amsden" },
+        { "name": "Charles Roux" },
+        { "name": "Grosse Mignonne" },
+        { "name": "Reine des Vergers" },
+        { "name": "Sanguine Vineuse" }
+      ]
+    },
+    {
+      "name": "Pin sylvestre",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 22,
+      "diameter": 9,
+      "varieties": []
+    },
+    {
+      "name": "Plaqueminier de Virginie",
+      "category": "Arbres fruitiers",
+      "height": 12,
+      "diameter": 8,
+      "varieties": [
+        { "name": "Meader" }
+      ]
+    },
+    {
+      "name": "Poirier",
+      "category": "Arbres fruitiers",
+      "height": 7,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Beurré Hardy" },
+        { "name": "Conférence" },
+        { "name": "Comice" },
+        { "name": "Curé" },
+        { "name": "Guyot" },
+        { "name": "Louise Bonne d'Avranches" },
+        { "name": "Passe-Crassane" },
+        { "name": "Williams" }
+      ]
+    },
+    {
+      "name": "Pommier",
+      "category": "Arbres fruitiers",
+      "height": 6,
+      "diameter": 5.6,
+      "varieties": [
+        { "name": "Belle de Boskoop", "height": 7, "diameter": 7 },
+        { "name": "Belle-Fleur jaune" },
+        { "name": "Calville blanc d'hiver" },
+        { "name": "Cox's Orange" },
+        { "name": "Golden" },
+        { "name": "Granny Smith" },
+        { "name": "Patte de Loup" },
+        { "name": "Reine des Reinettes" },
+        { "name": "Reinette du Canada", "height": 7, "diameter": 7 },
+        { "name": "Reinette grise" },
+        { "name": "Transparente de Croncels" }
+      ]
+    },
+    {
+      "name": "Prunier",
+      "category": "Arbres fruitiers",
+      "height": 6,
+      "diameter": 5.6,
+      "varieties": [
+        { "name": "Mirabelle de Nancy" },
+        { "name": "Mirabelle de Metz", "height": 5, "diameter": 5 },
+        { "name": "Prune d'Ente" },
+        { "name": "Quetsche d'Alsace" },
+        { "name": "Reine-Claude d'Oullins" },
+        { "name": "Reine-Claude dorée" },
+        { "name": "Reine-Claude de Bavay", "height": 5, "diameter": 5 },
+        { "name": "Sainte-Catherine" }
+      ]
+    },
+    {
+      "name": "Robinier faux-acacia",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 20,
+      "diameter": 10,
+      "varieties": []
+    },
+    {
+      "name": "Saule blanc",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 18,
+      "diameter": 14,
+      "varieties": [
+        { "name": "Tristis" }
+      ]
+    },
+    {
+      "name": "Sorbier des oiseleurs",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 10,
+      "diameter": 6,
+      "varieties": []
+    },
+    {
+      "name": "Sureau noir",
+      "category": "Arbustes fruitiers",
+      "height": 5,
+      "diameter": 5,
+      "varieties": [
+        { "name": "Haschberg" }
+      ]
+    },
+    {
+      "name": "Tilleul à petites feuilles",
+      "category": "Arbres d'ornement et forestiers",
+      "height": 22,
+      "diameter": 12,
+      "varieties": []
+    }
+  ]
+}

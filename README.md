@@ -1,0 +1,105 @@
+# Orchard Conception Helper
+
+Application web pour concevoir un verger : délimitez votre terrain sur une carte, placez les arbres existants, puis testez l'emplacement des futurs arbres. Les couleurs indiquent si chaque arbre a assez de place et de lumière.
+
+Tout fonctionne dans le navigateur, sans compte ni serveur. Les fonds de carte, le cadastre et la recherche d'adresse viennent de l'IGN : ils couvrent la France et demandent une connexion internet.
+
+## Démarrer
+
+Il faut [Node.js](https://nodejs.org/) 22.12 ou plus récent.
+
+```sh
+npm install
+npm run dev
+```
+
+Ouvrez ensuite l'adresse affichée (en général <http://localhost:5173>).
+
+| Commande            | Rôle                                                  |
+| ------------------- | ----------------------------------------------------- |
+| `npm run dev`       | Lance l'application en développement                  |
+| `npm test`          | Lance les tests                                       |
+| `npm run typecheck` | Vérifie les types                                     |
+| `npm run build`     | Crée la version à publier dans `dist/`                |
+| `npm run preview`   | Sert localement le contenu de `dist/`                 |
+
+Le dossier `dist/` ne contient que des fichiers statiques : il peut être publié chez n'importe quel hébergeur, même dans un sous-dossier.
+
+> Sous Windows, si tous les tests échouent avec `Cannot read properties of undefined (reading 'config')`, le terminal est ouvert dans `c:\…` avec une minuscule. Relancez-les après un `cd C:\…` avec une majuscule.
+
+## Utilisation
+
+1. **Zone** : cherchez votre commune, zoomez et cliquez sur vos parcelles cadastrales, ou dessinez le contour. L'outil « Modifier » permet de déplacer, d'ajouter ou de supprimer (clic droit) des points.
+2. **Arbres conservés** : choisissez un arbre du catalogue, puis cliquez sur la carte. Ces arbres sont en bleu et ne sont pas évalués.
+3. **Conception** : placez les futurs arbres et ceux qui pourraient être enlevés (contour en pointillés). Leur couleur dépend de l'espacement.
+
+Dans la liste, les arbres sont rangés par catégorie. Un arbre placé est aussitôt sélectionné et peut être déplacé ; pour en placer un autre, choisissez-le à nouveau dans la liste.
+
+Sur la carte, chaque arbre affiche son espèce et, dès que le zoom le permet, sa variété, sa provenance et son année de plantation si elles sont renseignées. Le PNG affiche toujours toutes ces informations.
+
+Cliquez sur un arbre pour modifier son espèce, sa variété, ses dimensions, sa provenance ou son année de plantation, pour le verrouiller ou pour le supprimer. Faites-le glisser pour le déplacer.
+
+Raccourcis : `Ctrl+Z` annuler, `Ctrl+Y` rétablir, `Échap` ou clic droit abandonner le placement, `Suppr` supprimer l'arbre sélectionné.
+
+## Règle d'espacement
+
+On mesure l'espace entre les deux ramures. **M** est la moyenne des rayons des deux arbres (un quart de la somme de leurs diamètres).
+
+| Situation                                                       | Min   | Max     |
+| --------------------------------------------------------------- | ----- | ------- |
+| Même hauteur, ou plus petit au sud, à l'est ou à l'ouest        | M / 2 | M       |
+| Plus petit au nord du plus grand (il est dans son ombre)        | M     | 1,5 × M |
+
+- **Rouge** : sous le min.
+- **Vert clair** : entre le min et le max.
+- **Vert foncé** : au-dessus du max.
+
+Un arbre prend la couleur de son voisin le plus gênant. Le « nord » est le quart de cercle allant du nord-ouest au nord-est. La règle est codée dans `src/domain/spacing.ts`.
+
+## Sauvegarde
+
+- **Le verger est dans l'URL**, mise à jour à chaque modification. Copiez le lien pour le garder ou le partager : toute personne qui l'a peut voir le verger et son emplacement. Les positions sont arrondies à 11 cm près.
+- **Le catalogue est dans des cookies**, dès qu'il est modifié ou importé. Il n'est pas inclus dans le lien, mais les arbres déjà placés s'affichent correctement sans lui. Sa taille est limitée à environ 7 Ko compressés, soit plusieurs centaines de variétés ; au-delà, l'application prévient et il faut l'exporter.
+
+## Format du catalogue
+
+Le catalogue par défaut est `src/data/default-catalog.json`. L'import et l'export utilisent le même format :
+
+```json
+{
+  "version": 1,
+  "name": "Mon catalogue",
+  "species": [
+    {
+      "name": "Noyer",
+      "category": "Arbres à fruits à coque",
+      "height": 16,
+      "diameter": 13,
+      "varieties": [{ "name": "Franquette" }, { "name": "Lara", "height": 10, "diameter": 8 }]
+    }
+  ]
+}
+```
+
+La catégorie est un texte libre et facultatif : une nouvelle catégorie apparaît dans la liste dès qu'une espèce l'utilise. La hauteur et le diamètre de ramure sont en mètres, à l'âge adulte. Les anciens fichiers qui indiquent un rayon (`radius`) sont convertis à l'import. Celles d'une variété sont facultatives et remplacent celles de l'espèce. Les valeurs du catalogue par défaut sont indicatives : adaptez-les à votre sol, à votre climat et à vos porte-greffes.
+
+## Organisation du code
+
+Vite, TypeScript et [Leaflet](https://leafletjs.com/) et les icônes [Lucide](https://lucide.dev/), sans framework d'interface.
+
+```
+src/
+├── main.ts         Point d'entrée, relie tous les éléments
+├── domain/         Règles métier sans interface : espacement, géométrie, catalogue
+├── data/           Catalogue par défaut (JSON)
+├── state/          État du verger (avec annulation), du catalogue et de l'interface
+├── persistence/    Encodage du verger dans l'URL et du catalogue dans les cookies
+├── services/       Appels aux API de l'IGN
+├── map/            Carte, zone, arbres et gestion des clics
+├── export/         Création de l'image PNG
+├── ui/             Panneaux, barre d'outils et fenêtre du catalogue
+└── styles/         Feuille de style
+tests/              Tests des règles métier et de l'encodage
+```
+
+Le format de l'URL est décrit dans `src/persistence/orchardCodec.ts`. Pour que les liens déjà partagés restent lisibles, ne modifiez ni ce format ni `compressionDictionary.ts` sans créer une nouvelle version.

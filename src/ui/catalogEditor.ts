@@ -1,0 +1,363 @@
+/** Fenêtre de gestion du catalogue : ajout, modification, suppression, import et export. */
+import { Download, Plus, RotateCcw, Trash2, Upload, X, type IconNode } from 'lucide';
+import {
+  DIMENSION_LIMITS,
+  listCategories,
+  MAX_NAME_LENGTH,
+  normalizeDimension,
+  parseCatalogJson,
+  sameName,
+} from '../domain/catalog';
+import type { CatalogSpecies, CatalogVariety, Dimensions } from '../domain/types';
+import type { CatalogStore } from '../state/catalogStore';
+import { downloadFile, field, h } from './dom';
+import { icon } from './icons';
+
+const CATEGORY_LIST_ID = 'category-suggestions';
+
+const NEW_SPECIES_DIMENSIONS: Dimensions = { height: 5, diameter: 5 };
+
+export class CatalogEditor {
+  private readonly dialog: HTMLDialogElement;
+  private readonly speciesList = h('ul', { className: 'editor__species' });
+  private readonly details = h('div', { className: 'editor__details' });
+  /** Catégories existantes, proposées pendant la saisie. */
+  private readonly categorySuggestions = h('datalist', { id: CATEGORY_LIST_ID });
+  private selectedIndex = 0;
+
+  constructor(private readonly catalog: CatalogStore) {
+    const action = (node: IconNode, label: string, onclick: () => void): HTMLButtonElement =>
+      h('button', { className: 'button', onclick }, icon(node), label);
+
+    this.dialog = h(
+      'dialog',
+      { className: 'editor', ariaLabel: 'Catalogue' },
+      h(
+        'header',
+        { className: 'panel__header' },
+        h('h2', {}, 'Catalogue'),
+        h('button', { className: 'link', onclick: () => this.dialog.close() }, icon(X), 'Fermer'),
+      ),
+      h(
+        'div',
+        { className: 'editor__actions' },
+        action(Upload, 'Importer un JSON', () => this.importFile()),
+        action(Download, 'Exporter en JSON', () => this.exportFile()),
+        action(RotateCcw, 'Catalogue par défaut', () => this.reset()),
+      ),
+      h(
+        'div',
+        { className: 'editor__body' },
+        h(
+          'div',
+          { className: 'editor__column' },
+          this.speciesList,
+          createAddForm('Nouvelle espèce', (name) => this.addSpecies(name)),
+        ),
+        this.details,
+      ),
+      this.categorySuggestions,
+    );
+    document.body.append(this.dialog);
+  }
+
+  open(): void {
+    this.render();
+    this.dialog.showModal();
+  }
+
+  private get species(): readonly CatalogSpecies[] {
+    return this.catalog.value.species;
+  }
+
+  /** Espèce affichée. À n'utiliser que si le catalogue n'est pas vide. */
+  private get current(): CatalogSpecies {
+    return this.species[this.selectedIndex]!;
+  }
+
+  // --- Affichage -----------------------------------------------------------
+
+  /**
+   * Reconstruit toute la fenêtre. Appelé seulement quand la structure change,
+   * pour ne pas perdre le focus pendant la modification d'un champ.
+   */
+  private render(): void {
+    this.selectedIndex = Math.max(0, Math.min(this.selectedIndex, this.species.length - 1));
+    this.renderSpeciesList();
+    this.renderDetails();
+    this.renderCategorySuggestions();
+  }
+
+  private renderSpeciesList(): void {
+    this.speciesList.replaceChildren(
+      ...this.species.map(({ name }, index) => {
+        const ariaPressed = String(index === this.selectedIndex);
+        const onclick = (): void => {
+          this.selectedIndex = index;
+          this.render();
+        };
+        return h('li', {}, h('button', { ariaPressed, onclick }, name));
+      }),
+    );
+  }
+
+  private renderCategorySuggestions(): void {
+    this.categorySuggestions.replaceChildren(
+      ...listCategories(this.species).map((value) => h('option', { value })),
+    );
+  }
+
+  private renderDetails(): void {
+    if (this.species.length === 0) {
+      this.details.replaceChildren(
+        h('p', { className: 'muted' }, 'Le catalogue est vide. Ajoutez une espèce.'),
+      );
+      return;
+    }
+    const { name, varieties } = this.current;
+    this.details.replaceChildren(
+      h(
+        'div',
+        { className: 'fields' },
+        field('Espèce', createNameInput(name, (value) => this.renameSpecies(value))),
+        field('Catégorie', this.createCategoryInput()),
+        field('Hauteur (m)', this.createSpeciesDimension('height')),
+        field('Diamètre (m)', this.createSpeciesDimension('diameter')),
+      ),
+      h(
+        'button',
+        { className: 'link link--danger', onclick: () => this.removeSpecies() },
+        icon(Trash2),
+        "Supprimer l'espèce",
+      ),
+      h('h3', {}, 'Variétés'),
+      h(
+        'p',
+        { className: 'help' },
+        "Nom, hauteur (H) et diamètre (D). Laissez une dimension vide pour reprendre celle de l'espèce.",
+      ),
+      h(
+        'div',
+        { className: 'editor__varieties' },
+        ...varieties.map((variety, index) => this.createVarietyRow(variety, index)),
+      ),
+      createAddForm('Nouvelle variété', (value) => this.addVariety(value)),
+    );
+  }
+
+  private createVarietyRow(variety: CatalogVariety, index: number): HTMLElement {
+    const name = createNameInput(variety.name, (value) => this.renameVariety(index, value));
+    name.ariaLabel = 'Nom de la variété';
+    const ariaLabel = `Supprimer ${variety.name}`;
+    const onclick = (): void => this.removeVariety(index);
+    return h(
+      'div',
+      { className: 'editor__variety' },
+      name,
+      this.createVarietyDimension('height', index),
+      this.createVarietyDimension('diameter', index),
+      h('button', { className: 'link link--danger', ariaLabel, onclick }, icon(Trash2), 'Supprimer'),
+    );
+  }
+
+  private createCategoryInput(): HTMLInputElement {
+    const input = h('input', {
+      type: 'text',
+      value: this.current.category,
+      maxLength: MAX_NAME_LENGTH,
+      placeholder: 'Sans catégorie',
+    });
+    input.setAttribute('list', CATEGORY_LIST_ID);
+    input.addEventListener('change', () => {
+      const typed = input.value.trim();
+      // Reprend l'écriture existante, pour ne pas créer « fruitiers » à côté de « Fruitiers ».
+      const category =
+        listCategories(this.species).find((existing) => sameName(existing, typed)) ?? typed;
+      input.value = category;
+      this.changeSpecies({ category });
+      this.renderCategorySuggestions();
+    });
+    return input;
+  }
+
+  private createSpeciesDimension(kind: keyof Dimensions): HTMLInputElement {
+    const input = createDimensionInput(kind, this.current[kind]);
+    input.addEventListener('change', () => {
+      const value = normalizeDimension(kind, input.valueAsNumber);
+      if (value !== null) {
+        this.changeSpecies({ [kind]: value });
+        this.details
+          .querySelectorAll<HTMLInputElement>(`.editor__variety [data-kind="${kind}"]`)
+          .forEach((element) => (element.placeholder = inheritedLabel(kind, value)));
+      }
+      input.value = String(this.current[kind]);
+    });
+    return input;
+  }
+
+  private createVarietyDimension(kind: keyof Dimensions, index: number): HTMLInputElement {
+    const input = createDimensionInput(kind, this.current.varieties[index]![kind]);
+    input.ariaLabel = kind === 'height' ? 'Hauteur (m)' : 'Diamètre (m)';
+    input.placeholder = inheritedLabel(kind, this.current[kind]);
+    input.dataset.kind = kind;
+    input.addEventListener('change', () => {
+      // Un champ vide rétablit la dimension de l'espèce.
+      const value = normalizeDimension(kind, input.valueAsNumber) ?? undefined;
+      this.changeVariety(index, { [kind]: value });
+      input.value = value === undefined ? '' : String(value);
+    });
+    return input;
+  }
+
+  // --- Modifications ---------------------------------------------------------
+  // Les méthodes d'ajout et de renommage renvoient `false` si le nom est refusé.
+
+  private addSpecies(name: string): boolean {
+    if (isDuplicate(this.species, name)) return false;
+    const species = { name, category: '', ...NEW_SPECIES_DIMENSIONS, varieties: [] };
+    this.saveSpecies([...this.species, species]);
+    this.selectedIndex = this.species.findIndex((species) => species.name === name);
+    this.render();
+    return true;
+  }
+
+  private renameSpecies(name: string): boolean {
+    if (isDuplicate(this.species, name, this.selectedIndex)) return false;
+    this.changeSpecies({ name });
+    // Le tri alphabétique a pu déplacer l'espèce.
+    this.selectedIndex = this.species.findIndex((species) => species.name === name);
+    this.renderSpeciesList();
+    return true;
+  }
+
+  private removeSpecies(): void {
+    this.saveSpecies(this.species.toSpliced(this.selectedIndex, 1));
+    this.render();
+  }
+
+  private addVariety(name: string): boolean {
+    const { varieties } = this.current;
+    if (isDuplicate(varieties, name)) return false;
+    this.changeSpecies({ varieties: [...varieties, { name }] });
+    this.render();
+    return true;
+  }
+
+  private renameVariety(index: number, name: string): boolean {
+    if (isDuplicate(this.current.varieties, name, index)) return false;
+    this.changeVariety(index, { name });
+    return true;
+  }
+
+  private removeVariety(index: number): void {
+    this.changeSpecies({ varieties: this.current.varieties.toSpliced(index, 1) });
+    this.render();
+  }
+
+  private changeVariety(index: number, changes: Partial<CatalogVariety>): void {
+    const { varieties } = this.current;
+    this.changeSpecies({ varieties: varieties.with(index, { ...varieties[index]!, ...changes }) });
+  }
+
+  private changeSpecies(changes: Partial<CatalogSpecies>): void {
+    this.saveSpecies(this.species.with(this.selectedIndex, { ...this.current, ...changes }));
+  }
+
+  /** Enregistre les espèces, toujours triées par ordre alphabétique. */
+  private saveSpecies(species: readonly CatalogSpecies[]): void {
+    this.catalog.save({
+      ...this.catalog.value,
+      species: species.toSorted((a, b) => a.name.localeCompare(b.name, 'fr')),
+    });
+  }
+
+  // --- Fichiers --------------------------------------------------------------
+
+  private importFile(): void {
+    const input = h('input', { type: 'file', accept: '.json,application/json' });
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (file) void this.loadFile(file);
+    });
+    input.click();
+  }
+
+  private async loadFile(file: File): Promise<void> {
+    try {
+      const imported = parseCatalogJson(await file.text());
+      this.catalog.save(imported);
+      this.selectedIndex = 0;
+      this.render();
+    } catch (error) {
+      // `alert` plutôt qu'une notification, qui serait cachée derrière la fenêtre.
+      alert(error instanceof Error ? error.message : "L'import a échoué.");
+    }
+  }
+
+  private exportFile(): void {
+    const json = JSON.stringify(this.catalog.value, null, 2);
+    downloadFile(new Blob([json], { type: 'application/json' }), 'catalogue-verger.json');
+  }
+
+  private reset(): void {
+    const question = 'Revenir au catalogue par défaut ? Vos modifications seront perdues.';
+    if (!confirm(question)) return;
+    this.catalog.reset();
+    this.selectedIndex = 0;
+    this.render();
+  }
+}
+
+/** Formulaire d'ajout ; `add` renvoie `false` si le nom est refusé. */
+function createAddForm(placeholder: string, add: (name: string) => boolean): HTMLFormElement {
+  const input = h('input', {
+    type: 'text',
+    placeholder,
+    ariaLabel: placeholder,
+    required: true,
+    maxLength: MAX_NAME_LENGTH,
+  });
+  const button = h('button', { className: 'button' }, icon(Plus), 'Ajouter');
+  const form = h('form', { className: 'editor__add' }, input, button);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = input.value.trim();
+    if (name && add(name)) input.value = '';
+  });
+  return form;
+}
+
+/** Champ de nom qui reprend sa valeur précédente si la nouvelle est refusée. */
+function createNameInput(initial: string, rename: (name: string) => boolean): HTMLInputElement {
+  let current = initial;
+  const input = h('input', { type: 'text', value: initial, maxLength: MAX_NAME_LENGTH });
+  input.addEventListener('change', () => {
+    const name = input.value.trim();
+    if (name && rename(name)) current = name;
+    input.value = current;
+  });
+  return input;
+}
+
+function createDimensionInput(kind: keyof Dimensions, value: number | undefined): HTMLInputElement {
+  const { min, max } = DIMENSION_LIMITS[kind];
+  return h('input', {
+    type: 'number',
+    step: '0.1',
+    min: String(min),
+    max: String(max),
+    value: value === undefined ? '' : String(value),
+  });
+}
+
+/** Texte grisé d'une dimension de variété reprise de l'espèce, par exemple « H 5 ». */
+function inheritedLabel(kind: keyof Dimensions, value: number): string {
+  return `${kind === 'height' ? 'H' : 'D'} ${value}`;
+}
+
+/** Indique si un nom est déjà pris, et prévient alors l'utilisateur. */
+function isDuplicate(items: readonly { name: string }[], name: string, ignoredIndex = -1): boolean {
+  const exists = items.some((item, index) => index !== ignoredIndex && sameName(item.name, name));
+  if (exists) alert(`« ${name} » existe déjà.`);
+  return exists;
+}
