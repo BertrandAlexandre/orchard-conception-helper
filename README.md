@@ -101,6 +101,7 @@ Un arbre prend la couleur de son voisin le plus gênant. Le « nord » est le qu
 ## Sauvegarde
 
 - **Le verger est dans l'URL**, mise à jour à chaque modification. Copiez le lien pour le garder ou le partager : toute personne qui l'a peut voir le verger et son emplacement. Les positions sont arrondies à 11 cm près.
+- **Le dernier verger ouvert est mémorisé dans le navigateur** (`localStorage`) : revenir à la racine du site le rouvre. « Nouveau » l'efface.
 - **Le catalogue est dans des cookies**, dès qu'il est modifié ou importé. Il n'est pas inclus dans le lien, mais les arbres déjà placés s'affichent correctement sans lui. Sa taille est limitée à environ 7 Ko compressés, soit plusieurs centaines de variétés ; au-delà, l'application prévient et il faut l'exporter.
 
 ## Format du catalogue

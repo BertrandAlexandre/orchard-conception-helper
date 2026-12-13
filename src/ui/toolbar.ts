@@ -21,6 +21,9 @@ export function createToolbar(
   openHelp: () => void,
 ): Record<string, () => void> {
   const startOver = (): void => {
+    const { zone, trees } = orchard.value;
+    const isEmpty = zone.length === 0 && trees.length === 0;
+    if (!isEmpty && !confirm(t('toolbar.newConfirm'))) return;
     orchard.update(() => EMPTY_ORCHARD);
     session.goToStep(1);
     notify(t('toolbar.emptied'));
