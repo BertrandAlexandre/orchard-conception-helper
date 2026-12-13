@@ -1,0 +1,8 @@
+<!-- Variante de favicon.svg pour le thème sombre : même dessin, tracé clair. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#9BE3B4" stroke-width="6.5" stroke-linecap="butt" stroke-linejoin="miter">
+  <!-- Feuillage : losange aux angles cassés, ouvert en bas -->
+  <path d="M23 43L12 32L12 26L29 9L35 9L52 26L52 32L41 43"/>
+  <!-- Tronc et nervures -->
+  <path d="M32 61V18"/>
+  <path d="M23 29L32 38L41 29"/>
+</svg>

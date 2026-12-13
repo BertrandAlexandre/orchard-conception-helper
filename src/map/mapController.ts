@@ -33,7 +33,7 @@ export class MapController {
   private applyMode(): void {
     const { step, zoneTool, armedKind } = this.session.value;
     const isDrawing = step === 1 && zoneTool === 'draw';
-    const isPointing = armedKind !== null || (step === 1 && zoneTool !== 'edit');
+    const isPointing = armedKind !== null || (step === 1 && (zoneTool === 'parcel' || zoneTool === 'draw'));
     this.map.getContainer().classList.toggle('map--pointing', isPointing);
     if (isDrawing) {
       this.map.doubleClickZoom.disable();

@@ -5,8 +5,11 @@ import { Observable } from './observable';
 /** 1 : zone ; 2 : arbres conservés ; 3 : arbres supprimables et futurs. */
 export type Step = 1 | 2 | 3;
 
-/** Outil de l'étape 1 : choisir une parcelle, dessiner un contour ou modifier l'existant. */
-export type ZoneTool = 'parcel' | 'draw' | 'edit';
+/**
+ * Outil de l'étape 1 : choisir une parcelle, dessiner un contour, modifier les
+ * points existants ou déplacer toute la zone.
+ */
+export type ZoneTool = 'parcel' | 'draw' | 'edit' | 'move';
 
 export interface Session {
   readonly step: Step;

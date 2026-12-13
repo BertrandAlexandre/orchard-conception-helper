@@ -6,13 +6,34 @@
   --border: #aab7ac;
   --surface: #ffffff;
   --surface-soft: #f1f5f0;
-  --accent: #20603a;
+  --accent: #20603a; /* Fond des boutons principaux, avec un texte blanc */
+  --accent-hover: #184a2c;
+  --accent-text: #20603a; /* Textes et traits verts */
   --accent-soft: #dcebdd;
   --danger: #b42318;
   --warning-soft: #fff1c4;
   --radius: 8px;
   color: var(--text);
+  color-scheme: light dark; /* Adapte aussi les listes, champs et barres de défilement. */
   font: 15px/1.45 system-ui, 'Segoe UI', sans-serif;
+}
+
+/* Thème sombre : suit le réglage du système */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e4ece5;
+    --muted: #a3b1a6;
+    --line: #334038;
+    --border: #536459;
+    --surface: #171e19;
+    --surface-soft: #212a24;
+    --accent: #2d7a4b;
+    --accent-hover: #37905a;
+    --accent-text: #8ed6a6;
+    --accent-soft: #2a4433;
+    --danger: #ff9c90;
+    --warning-soft: #4a3d14;
+  }
 }
 
 *,
@@ -125,7 +146,7 @@ select {
 }
 
 .button--primary:hover:enabled {
-  background: #184a2c;
+  background: var(--accent-hover);
 }
 
 .button--danger {
@@ -135,7 +156,7 @@ select {
 
 .link {
   padding: 4px;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
   background: none;
@@ -162,6 +183,11 @@ select {
   background: none;
   border: 0;
   border-radius: 6px;
+}
+
+.segmented--grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }
 
 .segmented button[aria-pressed='true'] {
@@ -304,7 +330,7 @@ select {
 
 .steps__item[aria-current='step'] {
   font-weight: 600;
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--accent-text);
 }
 
 .steps__item[aria-current='step'] .steps__number {
@@ -456,7 +482,7 @@ select {
 }
 
 .chip:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .chip[aria-pressed='true'] {
@@ -480,6 +506,7 @@ select {
   width: 16px;
   height: 16px;
   background: var(--swatch);
+  border: 1px solid var(--border);
   border-radius: 50%;
 }
 
@@ -532,7 +559,7 @@ select {
 
 .zone-handle {
   background: #fff;
-  border: 3px solid var(--text);
+  border: 3px solid #1d2a20;
   border-radius: 50%;
 }
 
@@ -541,6 +568,48 @@ select {
   background: #ffd23f content-box;
   border-color: transparent;
   padding: 1px;
+}
+
+/* Sinon le navigateur interromprait le geste au doigt pour faire défiler la page.
+   `touch-action` n'a pas d'effet sur un tracé SVG : il faut le mettre sur la carte,
+   avec un sélecteur plus précis que celui de Leaflet. */
+.map.map--moving-zone.leaflet-container {
+  touch-action: none;
+}
+
+.zone--movable.leaflet-interactive {
+  cursor: move;
+}
+
+/* Contrôles de Leaflet en thème sombre */
+@media (prefers-color-scheme: dark) {
+  .map.leaflet-container {
+    background: var(--surface-soft);
+  }
+
+  .map .leaflet-bar a,
+  .map .leaflet-control-layers,
+  .map .leaflet-control-scale-line,
+  .map .leaflet-control-attribution {
+    color: var(--text);
+    text-shadow: none;
+    background-color: var(--surface);
+    border-color: var(--border);
+  }
+
+  .map .leaflet-bar a.leaflet-disabled {
+    color: var(--muted);
+    background-color: var(--surface-soft);
+  }
+
+  .map .leaflet-control-attribution a {
+    color: var(--accent-text);
+  }
+
+  /* L'icône des couches est une image grise. */
+  .map .leaflet-control-layers-toggle {
+    filter: brightness(2.2);
+  }
 }
 
 /* Messages */
@@ -558,13 +627,14 @@ select {
   max-width: min(520px, 90vw);
   padding: 10px 16px;
   color: #fff;
-  background: var(--text);
+  background: #1d2a20;
+  border: 1px solid rgb(255 255 255 / 20%);
   border-radius: var(--radius);
   box-shadow: 0 6px 20px rgb(0 0 0 / 30%);
 }
 
 .notification--error {
-  background: var(--danger);
+  background: #b42318;
 }
 
 /* Fenêtre du catalogue */
@@ -573,7 +643,8 @@ select {
   height: min(720px, 92dvh);
   padding: 20px;
   color: inherit;
-  border: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 

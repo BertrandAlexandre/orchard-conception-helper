@@ -29,7 +29,7 @@ Le dossier `dist/` ne contient que des fichiers statiques : il peut être publi�
 
 ## Utilisation
 
-1. **Zone** : cherchez votre commune, zoomez et cliquez sur vos parcelles cadastrales, ou dessinez le contour. L'outil « Modifier » permet de déplacer, d'ajouter ou de supprimer (clic droit) des points.
+1. **Zone** : cherchez votre commune, zoomez et cliquez sur vos parcelles cadastrales, ou dessinez le contour. L'outil « Modifier » permet de déplacer, d'ajouter ou de supprimer (clic droit) des points. L'outil « Déplacer » fait glisser toute la zone, utile quand le cadastre est décalé par rapport à la photo ; les arbres restent en place.
 2. **Arbres conservés** : choisissez un arbre du catalogue, puis cliquez sur la carte. Ces arbres sont en bleu et ne sont pas évalués.
 3. **Conception** : placez les futurs arbres et ceux qui pourraient être enlevés (contour en pointillés). Leur couleur dépend de l'espacement.
 
@@ -38,6 +38,8 @@ Dans la liste, les arbres sont rangés par catégorie. Un arbre placé est aussi
 Sur la carte, chaque arbre affiche son espèce et, dès que le zoom le permet, sa variété, sa provenance et son année de plantation si elles sont renseignées. Le PNG affiche toujours toutes ces informations.
 
 Cliquez sur un arbre pour modifier son espèce, sa variété, ses dimensions, sa provenance ou son année de plantation, pour le verrouiller ou pour le supprimer. Faites-le glisser pour le déplacer.
+
+Le thème clair ou sombre suit le réglage de votre ordinateur.
 
 Raccourcis : `Ctrl+Z` annuler, `Ctrl+Y` rétablir, `Échap` ou clic droit abandonner le placement, `Suppr` supprimer l'arbre sélectionné.
 

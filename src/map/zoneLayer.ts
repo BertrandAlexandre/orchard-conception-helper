@@ -1,7 +1,7 @@
 /** Affichage, modification et dessin de la zone du verger. */
 import L from 'leaflet';
 import { ZONE_COLOR } from '../domain/appearance';
-import { replaceRing } from '../domain/orchard';
+import { moveZone, replaceRing } from '../domain/orchard';
 import type { Position, Ring } from '../domain/types';
 import type { OrchardStore } from '../state/orchardStore';
 import type { SessionStore } from '../state/session';
@@ -13,12 +13,19 @@ const RING_STYLE: L.PolylineOptions = {
   interactive: false,
 };
 
+const MOVABLE_RING_STYLE: L.PolylineOptions = {
+  ...RING_STYLE,
+  fillOpacity: 0.25,
+  interactive: true,
+  className: 'zone--movable',
+};
+
 export class ZoneLayer {
   private readonly rings: L.LayerGroup;
   private readonly handles: L.LayerGroup;
 
   constructor(
-    map: L.Map,
+    private readonly map: L.Map,
     private readonly orchard: OrchardStore,
     private readonly session: SessionStore,
   ) {
@@ -38,10 +45,56 @@ export class ZoneLayer {
     this.handles.clearLayers();
     const { step, zoneTool } = this.session.value;
     const isEditable = step === 1 && zoneTool === 'edit';
+    const isMovable = step === 1 && zoneTool === 'move';
+    const style = isMovable ? MOVABLE_RING_STYLE : RING_STYLE;
+    this.map.getContainer().classList.toggle('map--moving-zone', isMovable);
 
-    this.orchard.value.zone.forEach((ring, index) => {
-      const polygon = L.polygon(toLatLngs(ring), RING_STYLE).addTo(this.rings);
+    const polygons = this.orchard.value.zone.map((ring, index) => {
+      const polygon = L.polygon(toLatLngs(ring), style).addTo(this.rings);
       if (isEditable) this.addHandles(polygon, ring, index);
+      return polygon;
+    });
+    if (isMovable) polygons.forEach((polygon) => this.makeMovable(polygon, polygons));
+  }
+
+  /**
+   * Faire glisser un contour déplace toute la zone. Les événements « pointer »
+   * fonctionnent à la souris comme au doigt, ce que Leaflet ne gère pas pour un polygone.
+   */
+  private makeMovable(polygon: L.Polygon, all: readonly L.Polygon[]): void {
+    const element = polygon.getElement() as SVGElement;
+    let start: L.LatLng | null = null;
+    const offsetAt = (event: PointerEvent, from: L.LatLng): Position => {
+      const { lat, lng } = this.map.mouseEventToLatLng(event);
+      return { lat: lat - from.lat, lng: lng - from.lng };
+    };
+
+    element.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      start = this.map.mouseEventToLatLng(event);
+      element.setPointerCapture(event.pointerId);
+      // Sinon la carte défilerait en même temps que la zone.
+      this.map.dragging.disable();
+    });
+    element.addEventListener('pointermove', (event) => {
+      if (!start) return;
+      const { zone } = moveZone(this.orchard.value, offsetAt(event, start));
+      zone.forEach((ring, index) => all[index]?.setLatLngs(toLatLngs(ring)));
+    });
+    element.addEventListener('pointerup', (event) => {
+      if (!start) return;
+      const offset = offsetAt(event, start);
+      start = null;
+      // Avant la mise à jour, qui redessine la zone et supprime cet élément.
+      this.map.dragging.enable();
+      this.orchard.update((orchard) => moveZone(orchard, offset));
+    });
+    // Geste interrompu par le navigateur : la zone reprend sa place.
+    element.addEventListener('pointercancel', () => {
+      if (!start) return;
+      start = null;
+      this.map.dragging.enable();
+      this.render();
     });
   }
 

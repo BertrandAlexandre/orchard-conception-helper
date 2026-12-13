@@ -1,5 +1,5 @@
 /** Panneau de l'étape 1 : outils et liste des contours de la zone. */
-import { ArrowRight, Check, LandPlot, PencilLine, Spline, Trash2, type IconNode } from 'lucide';
+import { ArrowRight, Check, LandPlot, Move, PencilLine, Spline, Trash2, type IconNode } from 'lucide';
 import { ringArea } from '../domain/geo';
 import { removeRing } from '../domain/orchard';
 import type { ZoneDrawing } from '../map/zoneLayer';
@@ -27,6 +27,12 @@ const TOOLS: readonly { tool: ZoneTool; node: IconNode; label: string; help: str
     node: Spline,
     label: 'Modifier',
     help: "Faites glisser un point blanc pour le déplacer, ou un point jaune pour en ajouter un. Clic droit sur un point blanc pour le supprimer.",
+  },
+  {
+    tool: 'move',
+    node: Move,
+    label: 'Déplacer',
+    help: 'Faites glisser la zone pour la déplacer en entier, par exemple si le cadastre est décalé par rapport à la photo. Les arbres ne bougent pas.',
   },
 ];
 
@@ -56,7 +62,7 @@ export class ZonePanel {
       'section',
       { className: 'panel' },
       h('h2', {}, 'Définir la zone'),
-      h('div', { className: 'segmented' }, ...this.toolButtons.map(({ element }) => element)),
+      h('div', { className: 'segmented segmented--grid' }, ...this.toolButtons.map(({ element }) => element)),
       this.help,
       this.finishButton,
       this.list,

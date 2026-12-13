@@ -1,6 +1,6 @@
 /** Création et modification d'un verger. Toutes les fonctions renvoient un nouvel objet. */
 import { snapPosition } from './geo';
-import type { Orchard, Ring, Tree } from './types';
+import type { Orchard, Position, Ring, Tree } from './types';
 
 export const EMPTY_ORCHARD: Orchard = { zone: [], trees: [] };
 
@@ -40,6 +40,19 @@ export function replaceRing(orchard: Orchard, index: number, ring: Ring): Orchar
   return {
     ...orchard,
     zone: orchard.zone.map((current, i) => (i === index ? ring.map(snapPosition) : current)),
+  };
+}
+
+/** Décale toute la zone, par exemple si le cadastre ne correspond pas à la photo aérienne. */
+export function moveZone(orchard: Orchard, offset: Position): Orchard {
+  // Un décalage aligné sur la grille conserve exactement la forme des contours.
+  const { lat, lng } = snapPosition(offset);
+  if (lat === 0 && lng === 0) return orchard;
+  return {
+    ...orchard,
+    zone: orchard.zone.map((ring) =>
+      ring.map((vertex) => snapPosition({ lat: vertex.lat + lat, lng: vertex.lng + lng })),
+    ),
   };
 }
 
