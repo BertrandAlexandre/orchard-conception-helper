@@ -209,7 +209,7 @@
     "treesEdit": "Faites glisser un arbre pour le déplacer. Cliquez dessus pour modifier sa fiche, le verrouiller ou le supprimer.",
     "treesSize": "Les dimensions viennent du porte-greffe, sinon de la variété, sinon de l'espèce. Vous pouvez les changer dans la fiche.",
     "colorsTitle": "Couleurs et espacement",
-    "colorsRule": "La couleur d'un arbre à planter dépend de l'espace entre sa ramure et celle de son voisin le plus gênant. Un arbre placé au nord d'un plus grand est dans son ombre : il lui faut plus d'espace.",
+    "colorsRule": "La couleur d'un arbre à planter dépend de l'espace entre sa ramure et celle de son voisin le plus gênant. Un arbre plus petit d'au moins 20 %, placé au nord d'un plus grand, est dans son ombre : plus l'écart de hauteur est important, plus il faut d'espace.",
     "colorsDisable": "Pour tester le verger sans un arbre supprimable, activez « Désactiver des arbres » sur la carte, puis cliquez dessus. Un second clic le réactive.",
     "catalogTitle": "Catalogue",
     "catalogText": "Ajoutez et modifiez vos espèces, porte-greffes et variétés. Rangez les plus populaires en haut : les 5 premiers sont proposés dans la liste. Le catalogue peut être exporté et importé en JSON.",

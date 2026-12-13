@@ -209,7 +209,7 @@
     "treesEdit": "Drag a tree to move it. Click it to edit its details, lock it or delete it.",
     "treesSize": "Dimensions come from the rootstock, otherwise from the variety, otherwise from the species. You can change them in the tree's details.",
     "colorsTitle": "Colours and spacing",
-    "colorsRule": "The colour of a tree to plant depends on the gap between its crown and that of its most problematic neighbour. A tree placed north of a taller one is in its shade, so it needs more space.",
+    "colorsRule": "The colour of a tree to plant depends on the gap between its crown and that of its most problematic neighbour. A tree at least 20% shorter than another, placed to its north, is in its shade: the greater the height difference, the more space is needed.",
     "colorsDisable": "To try the orchard without a removable tree, turn on “Disable trees” on the map, then click the tree. Click it again to re-enable it.",
     "catalogTitle": "Catalogue",
     "catalogText": "Add and edit your species, rootstocks and varieties. Put the most popular ones at the top: the first 5 are suggested in the list. The catalogue can be exported and imported as JSON.",

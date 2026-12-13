@@ -81,10 +81,16 @@ Pour ajouter une langue, créez son fichier, puis déclarez-la dans `src/i18n/in
 
 On mesure l'espace entre les deux ramures. **M** est la moyenne des rayons des deux arbres (un quart de la somme de leurs diamètres).
 
-| Situation                                                       | Min   | Max     |
-| --------------------------------------------------------------- | ----- | ------- |
-| Même hauteur, ou plus petit au sud, à l'est ou à l'ouest        | M / 2 | M       |
-| Plus petit au nord du plus grand (il est dans son ombre)        | M     | 1,5 × M |
+Sans ombre, l'espace conseillé va de M / 2 à M. Quand un arbre est au nord d'un plus grand, il est dans son ombre : plus l'écart de hauteur est important, plus il faut d'espace. L'écart est calculé par rapport au plus grand des deux.
+
+| Écart de hauteur   | Min     | Max     |
+| ------------------ | ------- | ------- |
+| Moins de 20 %      | 0,5 × M | 1 × M   |
+| 20 % à 30 %        | 0,6 × M | 1,1 × M |
+| 30 % à 40 %        | 0,7 × M | 1,2 × M |
+| 40 % à 50 %        | 0,8 × M | 1,3 × M |
+| 50 % à 60 %        | 0,9 × M | 1,4 × M |
+| 60 % et plus       | 1 × M   | 1,5 × M |
 
 - **Rouge** : sous le min.
 - **Vert clair** : entre le min et le max.

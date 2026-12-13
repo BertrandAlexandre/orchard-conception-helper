@@ -46,6 +46,31 @@ describe('compareTrees', () => {
   });
 });
 
+describe("tranches de l'ombre", () => {
+  // Ici M = 2 : les espaces conseillés sont le double des coefficients.
+  it.each([
+    [5, 5, 1, 2],
+    [10, 8.1, 1, 2],
+    [10, 8, 1.2, 2.2],
+    [7, 5.6, 1.2, 2.2],
+    [10, 7.1, 1.2, 2.2],
+    [10, 7, 1.4, 2.4],
+    [10, 6, 1.6, 2.6],
+    [3, 1.8, 1.6, 2.6],
+    [10, 5, 1.8, 2.8],
+    [10, 4, 2, 3],
+    [10, 1, 2, 3],
+  ])('grand de %s m au sud, petit de %s m au nord : de %s à %s m', (tallHeight, smallHeight, min, max) => {
+    const tall = treeAt(0, 0, { height: tallHeight });
+    const small = treeAt(0, 6, { height: smallHeight });
+    // La même règle vaut dans les deux sens.
+    for (const result of [compareTrees(small, tall), compareTrees(tall, small)]) {
+      expect(result.min).toBeCloseTo(min);
+      expect(result.max).toBeCloseTo(max);
+    }
+  });
+});
+
 describe('arbres de diamètres différents', () => {
   it('calcule M à partir des rayons', () => {
     // Rayons de 1 et 3 m : M = 2, espace = 10 - 4.

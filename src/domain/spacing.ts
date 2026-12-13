@@ -3,12 +3,11 @@
  *
  * L'espace mesuré est celui entre les deux ramures (distance entre les troncs
  * moins les deux rayons). Avec M = moyenne des deux rayons, soit un
- * quart de la somme des diamètres :
+ * quart de la somme des diamètres, l'espace conseillé va de M/2 à M.
  *
- * | Situation                                                   | min | max     |
- * | ----------------------------------------------------------- | --- | ------- |
- * | Même hauteur, ou plus petit au sud, à l'est ou à l'ouest     | M/2 | M       |
- * | Plus petit au nord du plus grand (il est dans son ombre)     | M   | 1,5 × M |
+ * Il augmente par tranches (voir `SHADE_TIERS`) quand un arbre est au nord d'un
+ * plus grand, donc dans son ombre : plus l'écart de hauteur est important, plus
+ * il faut d'espace.
  */
 import { offsetInMeters } from './geo';
 import type { Tree } from './types';
@@ -35,21 +34,43 @@ export interface TreeAssessment {
   readonly neighbors: readonly NeighborSpacing[];
 }
 
-/** Deux hauteurs plus proches que cela (en mètres) sont considérées comme égales. */
-const SAME_HEIGHT_TOLERANCE = 0.01;
+/** Espace conseillé sans ombre, en multiples de M. */
+const NORMAL_FACTORS = { min: 0.5, max: 1 };
+
+/**
+ * Espace conseillé avec ombre, en multiples de M, selon l'écart de hauteur par
+ * rapport au plus grand des deux arbres. En dessous de la première tranche,
+ * l'ombre est négligée. À garder par ordre croissant.
+ */
+const SHADE_TIERS = [
+  { difference: 0.2, min: 0.6, max: 1.1 },
+  { difference: 0.3, min: 0.7, max: 1.2 },
+  { difference: 0.4, min: 0.8, max: 1.3 },
+  { difference: 0.5, min: 0.9, max: 1.4 },
+  { difference: 0.6, min: 1, max: 1.5 },
+] as const;
 
 /** Évalue l'espacement de `tree` par rapport à `neighbor`. */
 export function compareTrees(tree: Tree, neighbor: Tree): NeighborSpacing {
   const { east, north } = offsetInMeters(tree.position, neighbor.position);
   const gap = Math.hypot(east, north) - (tree.diameter + neighbor.diameter) / 2;
   const averageRadius = (tree.diameter + neighbor.diameter) / 4;
-  const shade = findShade(tree, neighbor, east, north);
+  const tier = findShadeTier(tree, neighbor);
+  const shade = tier ? findShade(tree, neighbor, east, north) : 'none';
 
-  const min = shade === 'none' ? averageRadius / 2 : averageRadius;
-  const max = shade === 'none' ? averageRadius : averageRadius * 1.5;
+  const factors = tier && shade !== 'none' ? tier : NORMAL_FACTORS;
+  const min = averageRadius * factors.min;
+  const max = averageRadius * factors.max;
   const rating = gap < min ? 'tooClose' : gap <= max ? 'good' : 'wide';
 
   return { neighbor, gap, min, max, rating, shade };
+}
+
+/** Tranche correspondant à l'écart de hauteur, s'il est assez grand pour tenir compte de l'ombre. */
+function findShadeTier(a: Tree, b: Tree): (typeof SHADE_TIERS)[number] | undefined {
+  const difference = Math.abs(a.height - b.height) / Math.max(a.height, b.height);
+  // La marge compense les arrondis : 5,6 m est bien 20 % plus petit que 7 m.
+  return SHADE_TIERS.findLast((tier) => difference >= tier.difference - 1e-9);
 }
 
 /**
@@ -62,7 +83,6 @@ function findShade(
   east: number,
   north: number,
 ): NeighborSpacing['shade'] {
-  if (Math.abs(tree.height - neighbor.height) < SAME_HEIGHT_TOLERANCE) return 'none';
   const inNorthSouthAxis = Math.abs(north) >= Math.abs(east);
   if (!inNorthSouthAxis || north === 0) return 'none';
 
