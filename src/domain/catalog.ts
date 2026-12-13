@@ -27,8 +27,9 @@ export function matchName(items: readonly { name: string }[], typed: string): st
 
 /**
  * Dimensions d'un arbre, ou `null` si l'espèce n'est pas au catalogue :
- * - variété ou porte-greffe saisi hors catalogue : celles de l'espèce ;
- * - sinon celles du porte-greffe s'il est précisé, à défaut celles de la variété.
+ * - porte-greffe du catalogue : les siennes, quelle que soit la variété ;
+ * - porte-greffe saisi hors catalogue : celles de l'espèce ;
+ * - sans porte-greffe : celles de la variété, ou de l'espèce si elle est hors catalogue.
  *
  * Une dimension non renseignée est toujours reprise de l'espèce.
  */
@@ -37,8 +38,7 @@ export function findDimensions(catalog: Catalog, kind: TreeKind): Dimensions | n
   if (!species) return null;
   const variety = species.varieties.find(({ name }) => name === kind.variety);
   const rootstock = species.rootstocks.find(({ name }) => name === kind.rootstock);
-  const hasUnknownName = (kind.variety && !variety) || (kind.rootstock && !rootstock);
-  const source = hasUnknownName ? species : (rootstock ?? variety ?? species);
+  const source = (kind.rootstock ? rootstock : variety) ?? species;
   return {
     height: source.height ?? species.height,
     diameter: source.diameter ?? species.diameter,

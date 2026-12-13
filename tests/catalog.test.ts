@@ -37,7 +37,7 @@ describe('catalogue', () => {
     ["dimension absente du porte-greffe : celle de l'espèce", 'Golden', 'MM106', 4, 7],
     ["variété saisie : l'espèce", 'Inconnue', '', 8, 7],
     ["porte-greffe saisi : l'espèce", 'Golden', 'Inconnu', 8, 7],
-    ["variété saisie sur un porte-greffe connu : l'espèce", 'Inconnue', 'M9', 8, 7],
+    ['variété saisie sur un porte-greffe connu : le porte-greffe', 'Inconnue', 'M9', 2.5, 2],
   ])('choisit les dimensions – %s', (_, variety, rootstock, height, diameter) => {
     const catalog = validateCatalog({
       version: 1,

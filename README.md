@@ -37,9 +37,9 @@ Dans la liste, les arbres sont rangés par catégorie. Un arbre placé est aussi
 
 Vous pouvez choisir une variété, un porte-greffe ou les deux, et saisir un nom absent du catalogue dans « Autre… ». Cliquer sur une espèce sans variété la sélectionne directement. L'arbre placé prend les dimensions :
 
-- de l'espèce, si la variété ou le porte-greffe a été saisi à la main ;
-- sinon du porte-greffe, s'il est choisi ;
-- sinon de la variété, ou de l'espèce si rien n'est choisi.
+- du porte-greffe, s'il est au catalogue, quelle que soit la variété ;
+- de l'espèce, si le porte-greffe a été saisi à la main ;
+- sans porte-greffe, de la variété, ou de l'espèce si la variété est absente ou saisie à la main.
 
 Sur la carte, chaque arbre affiche son espèce et, dès que le zoom le permet, sa variété, son porte-greffe, sa provenance et son année de plantation si elles sont renseignées. Le PNG affiche toujours toutes ces informations.
 
