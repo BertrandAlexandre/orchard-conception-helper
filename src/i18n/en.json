@@ -165,6 +165,8 @@
     "fileName": "orchard-catalogue.json",
     "importFailed": "The import failed.",
     "empty": "The catalogue is empty. Add a species.",
+    "searchSpecies": "Search for a species",
+    "noSpeciesMatch": "No matching species.",
     "newSpecies": "New species",
     "removeSpecies": "Delete species",
     "category": "Category",

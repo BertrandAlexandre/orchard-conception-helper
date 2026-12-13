@@ -165,6 +165,8 @@
     "fileName": "catalogue-verger.json",
     "importFailed": "L'import a échoué.",
     "empty": "Le catalogue est vide. Ajoutez une espèce.",
+    "searchSpecies": "Rechercher une espèce",
+    "noSpeciesMatch": "Aucune espèce ne correspond.",
     "newSpecies": "Nouvelle espèce",
     "removeSpecies": "Supprimer l'espèce",
     "category": "Catégorie",

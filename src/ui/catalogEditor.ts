@@ -13,6 +13,7 @@ import {
 } from 'lucide';
 import {
   DIMENSION_LIMITS,
+  filterByName,
   listCategories,
   MAX_NAME_LENGTH,
   moveItem,
@@ -49,6 +50,11 @@ const NEW_SPECIES_DIMENSIONS: Dimensions = { height: 5, diameter: 5 };
 
 export class CatalogEditor {
   private readonly dialog: HTMLDialogElement;
+  private readonly search = h('input', {
+    type: 'search',
+    placeholder: t('catalog.searchSpecies'),
+    ariaLabel: t('catalog.searchSpecies'),
+  });
   private readonly speciesList = h('ul', { className: 'editor__species' });
   private readonly details = h('div', { className: 'editor__details' });
   /** Catégories existantes, proposées pendant la saisie. */
@@ -85,6 +91,7 @@ export class CatalogEditor {
         h(
           'div',
           { className: 'editor__column' },
+          this.search,
           this.speciesList,
           createAddForm(t('catalog.newSpecies'), (name) => this.addSpecies(name)),
         ),
@@ -93,9 +100,17 @@ export class CatalogEditor {
       this.categorySuggestions,
     );
     document.body.append(this.dialog);
+    this.search.addEventListener('input', () => {
+      this.renderSpeciesList();
+      this.speciesList.scrollTop = 0;
+    });
+    this.search.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') this.speciesList.querySelector('button')?.click();
+    });
   }
 
   open(): void {
+    this.search.value = '';
     this.render();
     this.dialog.showModal();
   }
@@ -123,8 +138,15 @@ export class CatalogEditor {
   }
 
   private renderSpeciesList(): void {
+    const matches = filterByName(this.species, this.search.value.trim());
+    if (matches.length === 0 && this.species.length > 0) {
+      this.speciesList.replaceChildren(h('li', { className: 'muted' }, t('catalog.noSpeciesMatch')));
+      return;
+    }
     this.speciesList.replaceChildren(
-      ...this.species.map(({ name }, index) => {
+      ...matches.map((species) => {
+        const { name } = species;
+        const index = this.species.indexOf(species);
         const ariaPressed = String(index === this.selectedIndex);
         const onclick = (): void => {
           this.selectedIndex = index;
@@ -133,6 +155,17 @@ export class CatalogEditor {
         return h('li', {}, h('button', { ariaPressed, onclick }, name));
       }),
     );
+  }
+
+  /** Montre l'espèce sélectionnée dans la liste, en effaçant la recherche si elle la cache. */
+  private revealSelected(): void {
+    const findSelected = (): Element | null =>
+      this.speciesList.querySelector('[aria-pressed="true"]');
+    if (!findSelected()) {
+      this.search.value = '';
+      this.renderSpeciesList();
+    }
+    findSelected()?.scrollIntoView({ block: 'nearest' });
   }
 
   private renderCategorySuggestions(): void {
@@ -328,6 +361,7 @@ export class CatalogEditor {
     this.saveSpecies([...this.species, species]);
     this.selectedIndex = this.species.findIndex((species) => species.name === name);
     this.render();
+    this.revealSelected();
     return true;
   }
 
@@ -337,6 +371,7 @@ export class CatalogEditor {
     // Le tri alphabétique a pu déplacer l'espèce.
     this.selectedIndex = this.species.findIndex((species) => species.name === name);
     this.renderSpeciesList();
+    this.revealSelected();
     return true;
   }
 
@@ -412,6 +447,7 @@ export class CatalogEditor {
       const imported = parseCatalogJson(await file.text());
       this.catalog.save(imported);
       this.selectedIndex = 0;
+      this.search.value = '';
       this.render();
     } catch (error) {
       // `alert` plutôt qu'une notification, qui serait cachée derrière la fenêtre.
@@ -429,6 +465,7 @@ export class CatalogEditor {
     if (!confirm(question)) return;
     this.catalog.reset();
     this.selectedIndex = 0;
+    this.search.value = '';
     this.render();
   }
 }

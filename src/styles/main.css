@@ -816,6 +816,10 @@ select {
   border-radius: var(--radius);
 }
 
+.editor__species > .muted {
+  padding: 8px 12px;
+}
+
 .editor__species button {
   width: 100%;
   padding: 8px 12px;
@@ -1028,7 +1032,7 @@ kbd {
   }
 
   .editor__body {
-    grid-template-rows: 180px 1fr;
+    grid-template-rows: 230px 1fr;
     grid-template-columns: 1fr;
   }
 
