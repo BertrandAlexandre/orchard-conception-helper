@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import defaultCatalog from '../src/data/default-catalog.json';
 import {
   addMissingCategories,
+  addVariant,
+  filterByName,
   findDimensions,
   groupByCategory,
   matchName,
+  moveItem,
   parseCatalogJson,
   validateCatalog,
 } from '../src/domain/catalog';
@@ -61,6 +64,29 @@ describe('catalogue', () => {
   it("reprend l'écriture du catalogue pour un nom saisi", () => {
     expect(matchName([{ name: 'M9' }], ' m9 ')).toBe('M9');
     expect(matchName([{ name: 'M9' }], ' Franc ')).toBe('Franc');
+  });
+
+  it('cherche un nom sans tenir compte des accents, en gardant le rang de popularité', () => {
+    const items = [{ name: 'Reinette grise' }, { name: 'Pêche' }, { name: 'Reinette dorée' }];
+    expect(filterByName(items, ' REINETTE ').map(({ name }) => name)).toEqual([
+      'Reinette grise',
+      'Reinette dorée',
+    ]);
+    expect(filterByName(items, 'peche')).toEqual([{ name: 'Pêche' }]);
+    expect(filterByName(items, '')).toHaveLength(3);
+  });
+
+  it("ajoute un porte-greffe à la fin de la liste de l'espèce", () => {
+    const catalog = validateCatalog(defaultCatalog);
+    const changed = addVariant(catalog, 'Pommier', 'rootstocks', 'Pajam 2');
+    const rootstocks = (value: typeof catalog) =>
+      value.species.find(({ name }) => name === 'Pommier')!.rootstocks;
+    expect(rootstocks(changed)).toEqual([...rootstocks(catalog), { name: 'Pajam 2' }]);
+  });
+
+  it('déplace un élément vers le haut ou vers le bas', () => {
+    expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
+    expect(moveItem(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
   });
 
   const uncategorized = {

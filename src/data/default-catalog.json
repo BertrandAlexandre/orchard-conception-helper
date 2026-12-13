@@ -11,13 +11,13 @@
         { "name": "Bergeron" },
         { "name": "Luizet" },
         { "name": "Polonais" },
-        { "name": "Pêche de Nancy" },
-        { "name": "Rouge du Roussillon" }
+        { "name": "Rouge du Roussillon" },
+        { "name": "Pêche de Nancy" }
       ],
       "rootstocks": [
-        { "name": "Saint-Julien A", "height": 4, "diameter": 4 },
         { "name": "Myrobolan", "height": 5.5, "diameter": 5.5 },
-        { "name": "Franc", "height": 6, "diameter": 6 }
+        { "name": "Franc", "height": 6, "diameter": 6 },
+        { "name": "Saint-Julien A", "height": 4, "diameter": 4 }
       ]
     },
     {
@@ -26,15 +26,15 @@
       "height": 6,
       "diameter": 5,
       "varieties": [
-        { "name": "Ferraduel" },
         { "name": "Ferragnès" },
         { "name": "Lauranne" },
+        { "name": "Ferraduel" },
         { "name": "Princesse" }
       ],
       "rootstocks": [
-        { "name": "Montclar", "height": 5, "diameter": 4.5 },
+        { "name": "GF 677", "height": 6.5, "diameter": 6 },
         { "name": "Franc", "height": 6, "diameter": 5 },
-        { "name": "GF 677", "height": 6.5, "diameter": 6 }
+        { "name": "Montclar", "height": 5, "diameter": 4.5 }
       ]
     },
     {
@@ -80,21 +80,21 @@
       "diameter": 7,
       "varieties": [
         { "name": "Burlat" },
-        { "name": "Cœur de Pigeon" },
-        { "name": "Montmorency", "height": 5, "diameter": 5 },
-        { "name": "Napoléon" },
-        { "name": "Reverchon" },
         { "name": "Summit" },
+        { "name": "Napoléon" },
+        { "name": "Montmorency", "height": 5, "diameter": 5 },
+        { "name": "Van" },
         { "name": "Sunburst", "height": 6, "diameter": 6 },
-        { "name": "Van" }
+        { "name": "Reverchon" },
+        { "name": "Cœur de Pigeon" }
       ],
       "rootstocks": [
-        { "name": "Gisela 5", "height": 3, "diameter": 3 },
-        { "name": "Gisela 6", "height": 3.5, "diameter": 3.5 },
-        { "name": "Colt", "height": 5, "diameter": 5 },
-        { "name": "Maxma 14", "height": 5, "diameter": 5 },
         { "name": "Sainte-Lucie 64", "height": 5.5, "diameter": 5.5 },
-        { "name": "Merisier", "height": 9, "diameter": 8 }
+        { "name": "Maxma 14", "height": 5, "diameter": 5 },
+        { "name": "Merisier", "height": 9, "diameter": 8 },
+        { "name": "Gisela 5", "height": 3, "diameter": 3 },
+        { "name": "Colt", "height": 5, "diameter": 5 },
+        { "name": "Gisela 6", "height": 3.5, "diameter": 3.5 }
       ]
     },
     {
@@ -110,15 +110,15 @@
       "height": 18,
       "diameter": 12,
       "varieties": [
+        { "name": "Marigoule", "height": 12, "diameter": 10 },
         { "name": "Bouche de Bétizac", "height": 12, "diameter": 10 },
         { "name": "Comballe" },
-        { "name": "Marigoule", "height": 12, "diameter": 10 },
-        { "name": "Maraval", "height": 10, "diameter": 8 },
-        { "name": "Marron de Lyon" }
+        { "name": "Marron de Lyon" },
+        { "name": "Maraval", "height": 10, "diameter": 8 }
       ],
       "rootstocks": [
-        { "name": "Maraval", "height": 10, "diameter": 8 },
         { "name": "Marsol", "height": 14, "diameter": 11 },
+        { "name": "Maraval", "height": 10, "diameter": 8 },
         { "name": "Franc", "height": 18, "diameter": 12 }
       ]
     },
@@ -179,13 +179,13 @@
       "height": 5,
       "diameter": 5,
       "varieties": [
-        { "name": "Brown Turkey" },
-        { "name": "Dauphine" },
         { "name": "Goutte d'Or" },
-        { "name": "Madeleine des deux saisons" },
-        { "name": "Pastilière", "height": 3, "diameter": 3 },
         { "name": "Ronde de Bordeaux" },
-        { "name": "Violette de Solliès" }
+        { "name": "Madeleine des deux saisons" },
+        { "name": "Brown Turkey" },
+        { "name": "Violette de Solliès" },
+        { "name": "Dauphine" },
+        { "name": "Pastilière", "height": 3, "diameter": 3 }
       ]
     },
     {
@@ -275,9 +275,9 @@
         { "name": "Nectared" }
       ],
       "rootstocks": [
-        { "name": "Saint-Julien A", "height": 3, "diameter": 3 },
+        { "name": "GF 677", "height": 5, "diameter": 5 },
         { "name": "Montclar", "height": 4, "diameter": 4 },
-        { "name": "GF 677", "height": 5, "diameter": 5 }
+        { "name": "Saint-Julien A", "height": 3, "diameter": 3 }
       ]
     },
     {
@@ -314,15 +314,15 @@
       "height": 16,
       "diameter": 13,
       "varieties": [
-        { "name": "Fernor", "height": 12, "diameter": 10 },
         { "name": "Franquette" },
         { "name": "Lara", "height": 10, "diameter": 8 },
-        { "name": "Mayette" },
-        { "name": "Parisienne" }
+        { "name": "Fernor", "height": 12, "diameter": 10 },
+        { "name": "Parisienne" },
+        { "name": "Mayette" }
       ],
       "rootstocks": [
-        { "name": "Juglans nigra", "height": 14, "diameter": 11 },
         { "name": "Juglans regia", "height": 16, "diameter": 13 },
+        { "name": "Juglans nigra", "height": 14, "diameter": 11 },
         { "name": "Noyer hybride", "height": 18, "diameter": 14 }
       ]
     },
@@ -352,9 +352,9 @@
         { "name": "Sanguine Vineuse" }
       ],
       "rootstocks": [
-        { "name": "Saint-Julien A", "height": 3, "diameter": 3 },
+        { "name": "GF 677", "height": 5, "diameter": 5 },
         { "name": "Montclar", "height": 4, "diameter": 4 },
-        { "name": "GF 677", "height": 5, "diameter": 5 }
+        { "name": "Saint-Julien A", "height": 3, "diameter": 3 }
       ]
     },
     {
@@ -379,20 +379,20 @@
       "height": 7,
       "diameter": 5,
       "varieties": [
-        { "name": "Beurré Hardy" },
+        { "name": "Williams" },
         { "name": "Conférence" },
         { "name": "Comice" },
-        { "name": "Curé" },
         { "name": "Guyot" },
+        { "name": "Beurré Hardy" },
         { "name": "Louise Bonne d'Avranches" },
         { "name": "Passe-Crassane" },
-        { "name": "Williams" }
+        { "name": "Curé" }
       ],
       "rootstocks": [
-        { "name": "Cognassier C", "height": 3, "diameter": 2.5 },
-        { "name": "Cognassier A", "height": 4, "diameter": 3.5 },
         { "name": "Cognassier BA 29", "height": 4.5, "diameter": 4 },
-        { "name": "Franc", "height": 9, "diameter": 6 }
+        { "name": "Franc", "height": 9, "diameter": 6 },
+        { "name": "Cognassier A", "height": 4, "diameter": 3.5 },
+        { "name": "Cognassier C", "height": 3, "diameter": 2.5 }
       ]
     },
     {
@@ -401,25 +401,25 @@
       "height": 6,
       "diameter": 5.6,
       "varieties": [
-        { "name": "Belle de Boskoop", "height": 7, "diameter": 7 },
-        { "name": "Belle-Fleur jaune" },
-        { "name": "Calville blanc d'hiver" },
-        { "name": "Cox's Orange" },
         { "name": "Golden" },
-        { "name": "Granny Smith" },
-        { "name": "Patte de Loup" },
         { "name": "Reine des Reinettes" },
-        { "name": "Reinette du Canada", "height": 7, "diameter": 7 },
         { "name": "Reinette grise" },
-        { "name": "Transparente de Croncels" }
+        { "name": "Granny Smith" },
+        { "name": "Belle de Boskoop", "height": 7, "diameter": 7 },
+        { "name": "Reinette du Canada", "height": 7, "diameter": 7 },
+        { "name": "Cox's Orange" },
+        { "name": "Calville blanc d'hiver" },
+        { "name": "Transparente de Croncels" },
+        { "name": "Patte de Loup" },
+        { "name": "Belle-Fleur jaune" }
       ],
       "rootstocks": [
-        { "name": "M27", "height": 1.8, "diameter": 1.5 },
         { "name": "M9", "height": 2.5, "diameter": 2.5 },
-        { "name": "M26", "height": 3, "diameter": 3 },
         { "name": "MM106", "height": 4, "diameter": 4 },
+        { "name": "Franc", "height": 8, "diameter": 8 },
+        { "name": "M26", "height": 3, "diameter": 3 },
         { "name": "MM111", "height": 5, "diameter": 5 },
-        { "name": "Franc", "height": 8, "diameter": 8 }
+        { "name": "M27", "height": 1.8, "diameter": 1.5 }
       ]
     },
     {
@@ -429,18 +429,18 @@
       "diameter": 5.6,
       "varieties": [
         { "name": "Mirabelle de Nancy" },
-        { "name": "Mirabelle de Metz", "height": 5, "diameter": 5 },
-        { "name": "Prune d'Ente" },
-        { "name": "Quetsche d'Alsace" },
-        { "name": "Reine-Claude d'Oullins" },
         { "name": "Reine-Claude dorée" },
+        { "name": "Quetsche d'Alsace" },
+        { "name": "Prune d'Ente" },
+        { "name": "Reine-Claude d'Oullins" },
+        { "name": "Mirabelle de Metz", "height": 5, "diameter": 5 },
         { "name": "Reine-Claude de Bavay", "height": 5, "diameter": 5 },
         { "name": "Sainte-Catherine" }
       ],
       "rootstocks": [
-        { "name": "Ferlenain", "height": 3, "diameter": 3 },
         { "name": "Saint-Julien A", "height": 4, "diameter": 4 },
-        { "name": "Myrobolan", "height": 6.5, "diameter": 6 }
+        { "name": "Myrobolan", "height": 6.5, "diameter": 6 },
+        { "name": "Ferlenain", "height": 3, "diameter": 3 }
       ]
     },
     {

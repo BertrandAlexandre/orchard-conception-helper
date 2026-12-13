@@ -4,7 +4,7 @@ import { h } from './dom';
 
 const STEPS: readonly { step: Step; label: string }[] = [
   { step: 1, label: 'Zone' },
-  { step: 2, label: 'Arbres conservés' },
+  { step: 2, label: 'État actuel' },
   { step: 3, label: 'Conception' },
 ];
 

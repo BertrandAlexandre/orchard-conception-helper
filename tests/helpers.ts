@@ -15,6 +15,7 @@ export function treeAt(east: number, north: number, data: Partial<Omit<Tree, 'id
     diameter: 4,
     status: 'future',
     locked: false,
+    disabled: false,
     origin: '',
     plantingYear: null,
     position: {

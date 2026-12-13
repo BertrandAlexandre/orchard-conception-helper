@@ -30,12 +30,14 @@ Le dossier `dist/` ne contient que des fichiers statiques : il peut être publi�
 ## Utilisation
 
 1. **Zone** : cherchez votre commune, zoomez et cliquez sur vos parcelles cadastrales, ou dessinez le contour. L'outil « Modifier » permet de déplacer, d'ajouter ou de supprimer (clic droit) des points. L'outil « Déplacer » fait glisser toute la zone, utile quand le cadastre est décalé par rapport à la photo ; les arbres restent en place.
-2. **Arbres conservés** : choisissez un arbre du catalogue, puis cliquez sur la carte. Ces arbres sont en bleu et ne sont pas évalués.
-3. **Conception** : placez les futurs arbres et ceux qui pourraient être enlevés (contour en pointillés). Leur couleur dépend de l'espacement.
+2. **État actuel** : placez les arbres déjà en place, « À conserver » ou « Supprimable ». Ils sont en bleu et ne sont pas évalués ; les supprimables ont un contour en pointillés.
+3. **Conception** : placez les arbres à planter. Leur couleur dépend de l'espacement avec tous les autres.
+
+Le bouton « Désactiver des arbres », sur la carte, permet de tester le verger sans certains arbres supprimables : cliquez sur un arbre pour l'ignorer dans le calcul des distances, et à nouveau pour le réactiver.
 
 Dans la liste, les arbres sont rangés par catégorie. Un arbre placé est aussitôt sélectionné et peut être déplacé ; pour en placer un autre, choisissez-le à nouveau dans la liste.
 
-Vous pouvez choisir une variété, un porte-greffe ou les deux, et saisir un nom absent du catalogue dans « Autre… ». Cliquer sur une espèce sans variété la sélectionne directement. L'arbre placé prend les dimensions :
+Pour chaque espèce, vous pouvez choisir un porte-greffe, une variété ou les deux. Les 5 plus populaires du catalogue sont proposés ; la recherche donne accès aux autres. Si le nom cherché n'existe pas, « Ajouter » l'enregistre dans le catalogue, sans dimensions, et le sélectionne. Cliquer sur une espèce sans variété la sélectionne directement. L'arbre placé prend les dimensions :
 
 - du porte-greffe, s'il est au catalogue, quelle que soit la variété ;
 - de l'espèce, si le porte-greffe a été saisi à la main ;
@@ -47,7 +49,23 @@ Cliquez sur un arbre pour modifier son espèce, sa variété, son porte-greffe, 
 
 Le thème clair ou sombre suit le réglage de votre ordinateur.
 
-Raccourcis : `Ctrl+Z` annuler, `Ctrl+Y` rétablir, `Échap` ou clic droit abandonner le placement, `Suppr` supprimer l'arbre sélectionné.
+| Raccourci                  | Action                                                                   |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `Ctrl+Z` / `Ctrl+Y`        | Annuler / rétablir                                                       |
+| `Ctrl+C` / `Ctrl+V`        | Copier l'arbre sélectionné / le coller sous la souris                    |
+| `Suppr`                    | Supprimer l'arbre sélectionné                                            |
+| `D`                        | Activer ou quitter la désactivation d'arbres                             |
+| `R`                        | Recentrer la carte sur la zone                                           |
+| `Échap` ou clic droit      | Abandonner le placement, la désactivation ou la copie                    |
+| `Alt+N`                    | Nouveau                                                                  |
+| `Alt+C`                    | Catalogue                                                                |
+| `Alt+L`                    | Copier le lien                                                           |
+| `Alt+P`                    | Enregistrer en PNG                                                       |
+| `?`                        | Ouvrir l'aide                                                            |
+
+Après `Ctrl+C`, le curseur devient une croix et les arbres ne bougent plus, pour viser précisément. `Ctrl+V` colle l'arbre une seule fois et rend la main ; refaites `Ctrl+C` pour un autre.
+
+Un arbre collé suit l'étape affichée : à l'étape 3, il est toujours à planter.
 
 ## Règle d'espacement
 
@@ -89,6 +107,8 @@ Le catalogue par défaut est `src/data/default-catalog.json`. L'import et l'expo
   ]
 }
 ```
+
+Les variétés et les porte-greffes sont rangés du plus au moins populaire ; cet ordre se modifie dans la fenêtre du catalogue, avec les flèches ou en faisant glisser les lignes.
 
 La catégorie est un texte libre et facultatif : une nouvelle catégorie apparaît dans la liste dès qu'une espèce l'utilise. La hauteur et le diamètre de ramure sont en mètres, à l'âge adulte. Celles d'une variété (`varieties`) ou d'un porte-greffe (`rootstocks`) sont facultatives et remplacent celles de l'espèce ; ces deux listes le sont aussi. Les anciens fichiers qui indiquent un rayon (`radius`) sont convertis à l'import. Les valeurs du catalogue par défaut sont indicatives : adaptez-les à votre sol, à votre climat et à vos porte-greffes.
 

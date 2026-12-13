@@ -3,7 +3,7 @@ import type L from 'leaflet';
 import { findDimensions } from '../domain/catalog';
 import { ringContains } from '../domain/geo';
 import { addRings, addTree, createTree } from '../domain/orchard';
-import type { Position, TreeKind } from '../domain/types';
+import type { Position, Tree, TreeKind } from '../domain/types';
 import { fetchParcelAt } from '../services/ign';
 import type { CatalogStore } from '../state/catalogStore';
 import type { OrchardStore } from '../state/orchardStore';
@@ -16,6 +16,8 @@ const MIN_PARCEL_ZOOM = 15;
 
 export class MapController {
   private isLoadingParcel = false;
+  /** Dernière position de la souris dans la fenêtre, pour y coller un arbre. */
+  private pointer = { clientX: -1, clientY: -1 };
 
   constructor(
     private readonly map: L.Map,
@@ -25,15 +27,21 @@ export class MapController {
     private readonly drawing: ZoneDrawing,
   ) {
     map.on('click', ({ latlng }) => this.handleClick(latlng));
+    document.addEventListener('pointermove', ({ clientX, clientY }) => {
+      this.pointer = { clientX, clientY };
+    });
     session.subscribe(() => this.applyMode());
     this.applyMode();
   }
 
   /** Adapte le curseur et abandonne le dessin en cours si l'outil change. */
   private applyMode(): void {
-    const { step, zoneTool, armedKind } = this.session.value;
+    const { step, zoneTool, armedKind, copiedTree } = this.session.value;
     const isDrawing = step === 1 && zoneTool === 'draw';
-    const isPointing = armedKind !== null || (step === 1 && (zoneTool === 'parcel' || zoneTool === 'draw'));
+    const isPointing =
+      step === 1
+        ? zoneTool === 'parcel' || zoneTool === 'draw'
+        : armedKind !== null || copiedTree !== null;
     this.map.getContainer().classList.toggle('map--pointing', isPointing);
     if (isDrawing) {
       this.map.doubleClickZoom.disable();
@@ -86,18 +94,62 @@ export class MapController {
   private placeTree(kind: TreeKind, position: Position): void {
     const dimensions = findDimensions(this.catalog.value, kind);
     if (!dimensions) return;
-    const { step, plannedStatus } = this.session.value;
-    const tree = createTree({
+    const { step, existingStatus } = this.session.value;
+    this.addAndSelect({
       ...kind,
       ...dimensions,
       position,
-      status: step === 2 ? 'kept' : plannedStatus,
+      status: step === 2 ? existingStatus : 'future',
       locked: false,
+      disabled: false,
       origin: '',
       plantingYear: null,
     });
+  }
+
+  /**
+   * Colle l'arbre copié sous la souris et quitte le mode copie. Son statut suit l'étape, comme pour un
+   * arbre du catalogue : un arbre en place copié à l'étape 3 devient à planter.
+   */
+  pasteTree(): void {
+    const { step, copiedTree, existingStatus } = this.session.value;
+    if (!copiedTree) return;
+    if (step === 1) {
+      notify("Passez à l'étape 2 ou 3 pour coller un arbre.");
+      return;
+    }
+    const position = this.pointedPosition();
+    if (!position) {
+      notify('Placez la souris sur la carte pour coller un arbre.');
+      return;
+    }
+    const { id: _, ...data } = copiedTree;
+    const existing = data.status === 'future' ? existingStatus : data.status;
+    const status = step === 2 ? existing : 'future';
+    this.addAndSelect({
+      ...data,
+      position,
+      status,
+      locked: false,
+      disabled: false,
+      // L'année d'un arbre en place n'a pas de sens pour un arbre à planter, et inversement.
+      plantingYear: status === 'future' === (data.status === 'future') ? data.plantingYear : null,
+    });
+  }
+
+  /** Position sous la souris, ou `null` si elle n'est pas sur la carte ou est sur un bouton. */
+  private pointedPosition(): Position | null {
+    const { clientX, clientY } = this.pointer;
+    const target = document.elementFromPoint(clientX, clientY);
+    const isOnMap = target !== null && this.map.getContainer().contains(target);
+    if (!isOnMap || target.closest('.leaflet-control')) return null;
+    return this.map.mouseEventToLatLng(new MouseEvent('mousemove', this.pointer));
+  }
+
+  private addAndSelect(data: Omit<Tree, 'id'>): void {
+    const tree = createTree(data);
     this.orchard.update((orchard) => addTree(orchard, tree));
     // Le placement est terminé : l'arbre peut être déplacé tout de suite.
-    this.session.patch({ armedKind: null, selectedTreeId: tree.id });
+    this.session.patch({ armedKind: null, copiedTree: null, selectedTreeId: tree.id });
   }
 }

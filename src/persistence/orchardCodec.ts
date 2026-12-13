@@ -34,9 +34,10 @@ import { COMPRESSION_DICTIONARY } from './compressionDictionary';
  * Versions du format, toutes lisibles :
  * 1. rayon des ramures ;
  * 2. diamètre à la place du rayon ;
- * 3. ajout du porte-greffe.
+ * 3. ajout du porte-greffe ;
+ * 4. ajout des arbres désactivés.
  */
-const FORMAT_VERSION = 3;
+const FORMAT_VERSION = 4;
 const RADIUS_FORMAT_VERSION = 1;
 
 /** L'ordre fait partie du format : ne pas le modifier. */
@@ -49,6 +50,7 @@ const FLAG_HAS_YEAR = 16;
 const FLAG_HAS_ORIGIN = 32;
 /** Absent si l'arbre est identique au précédent, dont il reprend alors le porte-greffe. */
 const FLAG_HAS_ROOTSTOCK = 64;
+const FLAG_DISABLED = 128;
 
 /** Les années proches de celle-ci tiennent sur un octet. */
 const REFERENCE_YEAR = 2010;
@@ -112,7 +114,8 @@ function writeBody({ zone, trees }: Orchard): Uint8Array {
         (sameAsPrevious ? FLAG_SAME_AS_PREVIOUS : 0) +
         (tree.plantingYear !== null ? FLAG_HAS_YEAR : 0) +
         (tree.origin ? FLAG_HAS_ORIGIN : 0) +
-        (tree.rootstock && !sameAsPrevious ? FLAG_HAS_ROOTSTOCK : 0),
+        (tree.rootstock && !sameAsPrevious ? FLAG_HAS_ROOTSTOCK : 0) +
+        (tree.disabled ? FLAG_DISABLED : 0),
     );
     positions.write(tree.position);
     if (!sameAsPrevious) {
@@ -177,6 +180,7 @@ function readBody(bytes: Uint8Array, version: number): Orchard {
       position,
       status,
       locked: (flags & FLAG_LOCKED) !== 0,
+      disabled: (flags & FLAG_DISABLED) !== 0,
       plantingYear: flags & FLAG_HAS_YEAR ? reader.signed() + REFERENCE_YEAR : null,
       origin: flags & FLAG_HAS_ORIGIN ? readText() : '',
     });

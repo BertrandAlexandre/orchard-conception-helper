@@ -8,10 +8,10 @@ import { notify } from './notifications';
 
 const PLACE_ZOOM = 17;
 
-export function createSearchBox(container: HTMLElement, mapView: MapView): void {
+export function createSearchBox(mapView: MapView): HTMLElement {
   const input = h('input', {
     type: 'search',
-    placeholder: 'Chercher une adresse ou une commune',
+    placeholder: 'Adresse ou commune',
     ariaLabel: 'Adresse ou commune',
     required: true,
     minLength: 3,
@@ -57,5 +57,5 @@ export function createSearchBox(container: HTMLElement, mapView: MapView): void 
   document.addEventListener('pointerdown', ({ target }) => {
     if (!form.contains(target as Node)) close();
   });
-  container.append(form);
+  return form;
 }

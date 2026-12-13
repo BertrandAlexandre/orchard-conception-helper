@@ -77,6 +77,21 @@ describe('orchardCodec', () => {
     expect(withoutIds(decodeOrchard(link))).toEqual(withoutIds(grafted));
   });
 
+  const withDisabled: Orchard = {
+    ...grafted,
+    trees: [...grafted.trees, treeAt(40, 0, { status: 'removable', locked: true, disabled: true })],
+  };
+
+  it('conserve les arbres désactivés', () => {
+    expect(withoutIds(decodeOrchard(encodeOrchard(withDisabled)))).toEqual(withoutIds(withDisabled));
+  });
+
+  it('relit un ancien lien (version 4, avec un arbre désactivé)', () => {
+    const link =
+      'CeNgh0oyiAUcXlkA1AYq7hQOd5YAk_iH-T2beZDTFZ9Nkp1nXjIwNZfa6CfZsUGSGZOvJSso3yYzMl_qvaFzonUG0232VfzPuR_ycJq8rXrvxMBopPGVkYnJrIWRgdnTRYphB6MSYyvbZyEWoITTBdZjIgysbEYaUgwtjEpODE2MDKzsRhpMQB4Dq5FGKyOIAVQIAA';
+    expect(withoutIds(decodeOrchard(link))).toEqual(withoutIds(withDisabled));
+  });
+
   it.each(['A', 'zzzz', '%%%', encodeOrchard(sample).slice(0, -12)])(
     'refuse un lien abîmé (%s)',
     (text) => {

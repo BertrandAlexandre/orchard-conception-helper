@@ -47,6 +47,7 @@ export class ZonePanel {
     private readonly orchard: OrchardStore,
     private readonly session: SessionStore,
     drawing: ZoneDrawing,
+    searchBox: HTMLElement,
   ) {
     this.toolButtons = TOOLS.map(({ tool, node, label }) => ({
       tool,
@@ -62,6 +63,7 @@ export class ZonePanel {
       'section',
       { className: 'panel' },
       h('h2', {}, 'Définir la zone'),
+      searchBox,
       h('div', { className: 'segmented segmented--grid' }, ...this.toolButtons.map(({ element }) => element)),
       this.help,
       this.finishButton,
@@ -69,7 +71,7 @@ export class ZonePanel {
       h(
         'button',
         { className: 'button button--primary', onclick: () => session.goToStep(2) },
-        'Continuer vers les arbres',
+        "Continuer vers l'état actuel",
         icon(ArrowRight),
       ),
     );

@@ -139,6 +139,35 @@ select {
   background: var(--surface-soft);
 }
 
+.button--toggle[aria-pressed='true'] {
+  color: #fff;
+  background: var(--accent);
+  border-color: #fff;
+}
+
+.button--toggle[aria-pressed='true']:hover:enabled {
+  background: var(--accent-hover);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.icon-button:hover:enabled {
+  background: var(--accent-soft);
+}
+
+.icon-button--danger {
+  color: var(--danger);
+}
+
 .button--primary {
   color: #fff;
   background: var(--accent);
@@ -242,16 +271,56 @@ select {
   width: 26px;
 }
 
-.topbar__search {
-  flex: 1 1 260px;
-  max-width: 440px;
+.toolbar {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.topbar__actions {
+.toolbar__group {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-left: auto;
+  gap: 8px;
+}
+
+/* L'historique reste à gauche, le reste est aligné à droite. */
+.toolbar__group:first-child {
+  margin-right: auto;
+}
+
+/* Info-bulle avec le raccourci clavier */
+[data-tooltip] {
+  position: relative;
+}
+
+@media (hover: hover) {
+  [data-tooltip]:hover::after,
+  [data-tooltip]:focus-visible::after {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    z-index: 3;
+    width: max-content;
+    padding: 4px 9px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #fff;
+    pointer-events: none;
+    content: attr(data-tooltip);
+    background: #1d2a20;
+    border: 1px solid rgb(255 255 255 / 25%);
+    border-radius: 6px;
+    transform: translateX(-50%);
+  }
+
+  /* Sur la carte, les boutons sont empilés : l'info-bulle s'affiche à droite. */
+  .leaflet-control [data-tooltip]::after {
+    top: 50%;
+    left: calc(100% + 7px);
+    transform: translateY(-50%);
+  }
 }
 
 .search {
@@ -262,6 +331,7 @@ select {
 
 .search__results {
   position: absolute;
+  z-index: 1;
   inset: calc(100% + 4px) 0 auto;
   overflow: hidden;
   background: var(--surface);
@@ -466,27 +536,27 @@ select {
   font-weight: 600;
 }
 
-.library__choices {
+/* Choix du porte-greffe et de la variété */
+.picker {
+  display: grid;
+  gap: 12px;
+  padding: 4px 4px 14px;
+}
+
+.picker__group {
+  display: grid;
+  gap: 8px;
+}
+
+.picker__choices {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 4px 4px 12px;
+  align-items: center;
 }
 
-.library__label {
-  align-self: center;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* Nom hors catalogue, à la suite des boutons. */
-.library .library__other {
-  flex: 1 1 130px;
-  width: 130px;
-  min-height: 32px;
-  padding: 2px 10px;
-  font-size: 14px;
-  border-radius: 16px;
+.picker__choices:empty {
+  display: none;
 }
 
 .chip {
@@ -500,6 +570,15 @@ select {
 
 .chip:hover {
   border-color: var(--accent-text);
+}
+
+.chip--add {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 1px dashed var(--accent-text);
 }
 
 .chip[aria-pressed='true'] {
@@ -517,6 +596,11 @@ select {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+.swatch--dashed {
+  border: 2px dashed var(--swatch) !important;
+  background: color-mix(in srgb, var(--swatch) 35%, transparent) !important;
 }
 
 .swatch {
@@ -566,7 +650,7 @@ select {
   cursor: grab;
 }
 
-.tree-marker--locked.leaflet-interactive {
+.tree-marker--fixed.leaflet-interactive {
   cursor: pointer;
 }
 
@@ -738,19 +822,133 @@ select {
 
 .editor__variants {
   display: grid;
-  gap: 8px;
 }
 
 .editor__variant {
   display: grid;
-  grid-template-columns: 1fr 84px 84px auto;
-  gap: 8px;
+  grid-template-columns: 18px 1fr 76px 76px repeat(3, 28px);
+  gap: 6px;
   align-items: center;
+  padding: 3px 0;
+  border-block: 2px solid transparent;
+}
+
+.editor__variant > .icon-button {
+  margin-inline: -2px;
+}
+
+.editor__variant--dragged {
+  opacity: 0.4;
+}
+
+/* Trait montrant où la ligne déplacée va se placer */
+.editor__variant[data-drop='before'] {
+  border-top-color: var(--accent-text);
+}
+
+.editor__variant[data-drop='after'] {
+  border-bottom-color: var(--accent-text);
+}
+
+.editor__grip {
+  display: grid;
+  color: var(--muted);
+  cursor: grab;
+}
+
+.editor__section > summary {
+  padding: 8px 4px;
+  cursor: pointer;
+  background: var(--surface-soft);
+  border-radius: var(--radius);
+}
+
+.editor__section > summary > h3 {
+  display: inline;
+}
+
+.editor__section > :not(summary) {
+  margin-top: 10px;
 }
 
 .editor__add {
   display: flex;
   gap: 8px;
+}
+
+/* Fenêtre d'aide */
+.help-dialog {
+  width: min(700px, 96vw);
+  max-height: min(820px, 92dvh);
+  padding: 20px;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.help-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.help-dialog::backdrop {
+  background: rgb(15 30 20 / 55%);
+}
+
+.help-dialog__content {
+  display: grid;
+  gap: 22px;
+  padding-right: 8px;
+  overflow-y: auto;
+}
+
+.help-dialog section {
+  display: grid;
+  gap: 8px;
+}
+
+.help-dialog h3 {
+  font-size: 16px;
+}
+
+.help-dialog :is(ol, ul:not(.legend)) {
+  display: grid;
+  gap: 6px;
+  padding-left: 22px;
+  margin: 0;
+}
+
+.help-dialog ul:not(.legend) {
+  list-style: disc;
+}
+
+.shortcuts {
+  border-collapse: collapse;
+}
+
+.shortcuts th,
+.shortcuts td {
+  padding: 6px 12px 6px 0;
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.shortcuts th {
+  width: 170px;
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 5px;
 }
 
 /* Petits écrans : la carte passe au-dessus du panneau */
@@ -773,10 +971,11 @@ select {
     display: none;
   }
 
-  .topbar__actions {
+  .toolbar {
     flex-wrap: nowrap;
+    gap: 20px;
+    justify-content: flex-start;
     max-width: 100%;
-    margin-left: 0;
     overflow-x: auto;
   }
 

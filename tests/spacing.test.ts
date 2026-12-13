@@ -56,16 +56,25 @@ describe('arbres de diamètres différents', () => {
 });
 
 describe('assessTrees', () => {
-  it("n'évalue pas les arbres conservés, mais les compte comme voisins", () => {
-    const kept = treeAt(0, 0, { status: 'kept' });
+  it.each(['kept', 'removable'] as const)(
+    "n'évalue pas un arbre en place (%s), mais le compte comme voisin",
+    (status) => {
+      const existing = treeAt(0, 0, { status });
+      const future = treeAt(4.5, 0);
+      const result = assessTrees([existing, future]);
+      expect(result.has(existing.id)).toBe(false);
+      expect(result.get(future.id)?.rating).toBe('tooClose');
+    },
+  );
+
+  it('ignore un arbre désactivé', () => {
+    const disabled = treeAt(0, 0, { status: 'removable', disabled: true });
     const future = treeAt(4.5, 0);
-    const result = assessTrees([kept, future]);
-    expect(result.has(kept.id)).toBe(false);
-    expect(result.get(future.id)?.rating).toBe('tooClose');
+    expect(assessTrees([disabled, future]).get(future.id)?.rating).toBe('wide');
   });
 
   it('retient la pire note et cite le voisin le plus gênant en premier', () => {
-    const tree = treeAt(0, 0, { status: 'removable' });
+    const tree = treeAt(0, 0);
     const near = treeAt(4.5, 0);
     const assessment = assessTrees([tree, treeAt(-5.5, 0), near]).get(tree.id)!;
     expect(assessment.rating).toBe('tooClose');

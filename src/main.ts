@@ -12,9 +12,10 @@ import { OrchardStore } from './state/orchardStore';
 import { SessionStore, suggestStep } from './state/session';
 import { CatalogEditor } from './ui/catalogEditor';
 import { getRequired } from './ui/dom';
+import { createHelpDialog } from './ui/helpDialog';
 import { LibraryPanel } from './ui/libraryPanel';
 import { notify } from './ui/notifications';
-import { createRecenterControl } from './ui/recenterControl';
+import { createDisableControl, createRecenterControl } from './ui/mapControls';
 import { createSearchBox } from './ui/searchBox';
 import { installShortcuts } from './ui/shortcuts';
 import { createStepNavigation } from './ui/stepNavigation';
@@ -47,20 +48,33 @@ const drawing = new ZoneDrawing(
   },
   (pointCount) => zonePanel.setDrawingPointCount(pointCount),
 );
-new MapController(map, orchard, session, catalog, drawing);
+const mapController = new MapController(map, orchard, session, catalog, drawing);
 
 // --- Interface ---------------------------------------------------------------
 
-const zonePanel = new ZonePanel(orchard, session, drawing);
+const zonePanel = new ZonePanel(orchard, session, drawing, createSearchBox(mapView));
 const libraryPanel = new LibraryPanel(catalog, session);
 const catalogEditor = new CatalogEditor(catalog);
 getRequired('step-panel').append(zonePanel.element, libraryPanel.element);
 new TreePanel(getRequired('tree-panel'), orchard, session, catalog);
 createStepNavigation(getRequired('steps'), session);
-createSearchBox(getRequired('search'), mapView);
-createToolbar(getRequired('toolbar'), orchard, session, mapView, () => catalogEditor.open());
-createRecenterControl(mapView, orchard);
-installShortcuts(orchard, session, drawing);
+const openHelp = createHelpDialog();
+const withAlt = createToolbar(
+  getRequired('toolbar'),
+  orchard,
+  session,
+  mapView,
+  () => catalogEditor.open(),
+  openHelp,
+);
+const recenter = createRecenterControl(mapView, orchard);
+const toggleDisableMode = createDisableControl(map, orchard, session);
+installShortcuts(orchard, session, drawing, mapController, {
+  withAlt,
+  toggleDisableMode,
+  recenter,
+  openHelp,
+});
 
 /** Affiche le panneau de l'étape active ; le cadastre n'est utile que pour la zone. */
 function showStep(): void {

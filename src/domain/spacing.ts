@@ -74,14 +74,15 @@ function findShade(
 }
 
 /**
- * Évalue les arbres supprimables et futurs. Les arbres conservés comptent comme
- * voisins mais ne sont pas évalués : on ne compte pas les déplacer.
+ * Évalue les arbres à planter. Les arbres en place comptent comme voisins mais ne
+ * sont pas évalués, et ceux qui sont désactivés sont ignorés.
  */
 export function assessTrees(trees: readonly Tree[]): Map<string, TreeAssessment> {
   const assessments = new Map<string, TreeAssessment>();
-  for (const tree of trees) {
-    if (tree.status === 'kept') continue;
-    const neighbors = trees
+  const activeTrees = trees.filter(({ disabled }) => !disabled);
+  for (const tree of activeTrees) {
+    if (tree.status !== 'future') continue;
+    const neighbors = activeTrees
       .filter((other) => other !== tree)
       .map((other) => compareTrees(tree, other))
       .filter(({ rating }) => rating !== 'wide')

@@ -1,54 +1,33 @@
 /** Panneau des étapes 2 et 3 : choix d'un arbre du catalogue à placer sur la carte. */
-import { Axe, Sprout } from 'lucide';
-import { KEPT_COLOR, RATING_COLORS, RATING_LABELS, STATUS_LABELS } from '../domain/appearance';
-import {
-  findDimensions,
-  groupByCategory,
-  matchName,
-  MAX_NAME_LENGTH,
-} from '../domain/catalog';
+import { Axe, TreeDeciduous } from 'lucide';
+import { addVariant, filterByName, findDimensions, groupByCategory } from '../domain/catalog';
 import { fullTreeName } from '../domain/orchard';
-import type { Catalog, CatalogSpecies, CatalogVariant, TreeKind } from '../domain/types';
+import type { Catalog, CatalogSpecies, TreeKind } from '../domain/types';
 import type { CatalogStore } from '../state/catalogStore';
 import type { SessionStore } from '../state/session';
 import { h } from './dom';
 import { formatMeters } from './format';
 import { icon } from './icons';
+import { KindPicker, type Choice } from './kindPicker';
+import { createLegend } from './legend';
 
-const PLANNED_STATUSES = [
-  { status: 'future', node: Sprout },
-  { status: 'removable', node: Axe },
+/** Choix proposés à l'étape 2 ; à l'étape 3, les arbres sont toujours à planter. */
+const EXISTING_STATUSES = [
+  { status: 'kept', label: 'À conserver', node: TreeDeciduous },
+  { status: 'removable', label: 'Supprimable', node: Axe },
 ] as const;
-
-/** Partie de l'arbre choisie par un bouton ou un champ de la liste. */
-type Choice = 'variety' | 'rootstock';
-
-interface ChoiceButton {
-  readonly species: string;
-  readonly choice: Choice;
-  readonly name: string;
-  readonly element: HTMLButtonElement;
-}
-
-interface ChoiceInput {
-  readonly species: string;
-  readonly choice: Choice;
-  /** Noms du catalogue : ils ont déjà leur bouton et ne sont pas repris dans le champ. */
-  readonly known: readonly CatalogVariant[];
-  readonly element: HTMLInputElement;
-}
 
 export class LibraryPanel {
   readonly element: HTMLElement;
   private readonly title = h('h2');
   private readonly help = h('p', { className: 'help' });
-  private readonly statusButtons = PLANNED_STATUSES.map(({ status, node }) => ({
+  private readonly statusButtons = EXISTING_STATUSES.map(({ status, label, node }) => ({
     status,
     element: h(
       'button',
-      { onclick: () => this.session.patch({ plannedStatus: status }) },
+      { onclick: () => this.session.patch({ existingStatus: status }) },
       icon(node),
-      STATUS_LABELS[status],
+      label,
     ),
   }));
   private readonly statusChoice = h(
@@ -63,10 +42,7 @@ export class LibraryPanel {
     ariaLabel: 'Filtrer les arbres',
   });
   private readonly list = h('div', { className: 'library' });
-  private choiceButtons: ChoiceButton[] = [];
-  private choiceInputs: ChoiceInput[] = [];
-  /** Champ en cours de saisie, à ne pas réécrire. */
-  private typingInput: HTMLInputElement | null = null;
+  private pickers: KindPicker[] = [];
   /** Catégories et espèces dépliées, pour les conserver quand la liste est reconstruite. */
   private readonly openSections = new Set<string>();
 
@@ -108,15 +84,18 @@ export class LibraryPanel {
     }
     const key = speciesKey(species.name);
     this.openSections.add(categoryKey(species.category)).add(key);
-    this.filter.value = '';
     this.renderList();
+    // Le filtre est conservé, sauf s'il cache justement cette espèce.
+    if (!this.pickers.some((picker) => picker.species === species)) {
+      this.filter.value = '';
+      this.renderList();
+    }
     this.list.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 
   private renderList(): void {
-    const query = normalize(this.filter.value);
-    this.choiceButtons = [];
-    this.choiceInputs = [];
+    const query = this.filter.value.trim();
+    this.pickers = [];
     const items = groupByCategory(this.catalog.value.species).flatMap(({ category, species }) => {
       const sections = species.flatMap((item) => this.createSpecies(item, query));
       if (sections.length === 0) return [];
@@ -134,36 +113,22 @@ export class LibraryPanel {
 
   /** Renvoie une liste vide si ni l'espèce ni ses variétés ne correspondent au filtre. */
   private createSpecies(species: CatalogSpecies, query: string): HTMLElement[] {
-    const { name, height, varieties, rootstocks } = species;
-    const speciesMatches = normalize(name).includes(query);
-    const visibleVarieties = varieties.filter(
-      (variety) => speciesMatches || normalize(variety.name).includes(query),
-    );
-    if (!speciesMatches && visibleVarieties.length === 0) return [];
+    const { name, height, varieties } = species;
+    const speciesMatches = filterByName([species], query).length > 0;
+    if (!speciesMatches && filterByName(varieties, query).length === 0) return [];
 
-    const varietyChoices = h(
-      'div',
-      { className: 'library__choices' },
-      this.createChoiceButton(name, 'variety', '', 'Sans variété'),
-      ...visibleVarieties.map((variety) =>
-        this.createChoiceButton(name, 'variety', variety.name, variety.name),
-      ),
-      this.createChoiceInput(name, 'variety', varieties, 'Autre variété'),
+    const picker = new KindPicker(
+      species,
+      {
+        choose: (choice, value) => this.choose(name, choice, value),
+        add: (choice, value) => this.addToCatalog(name, choice, value),
+        stop: () => this.session.arm(null),
+      },
+      speciesMatches ? '' : query,
     );
-    const rootstockChoices = h(
-      'div',
-      { className: 'library__choices' },
-      h('span', { className: 'library__label' }, 'Porte-greffe'),
-      ...rootstocks.map((rootstock) =>
-        this.createChoiceButton(name, 'rootstock', rootstock.name, rootstock.name),
-      ),
-      this.createChoiceInput(name, 'rootstock', rootstocks, 'Autre porte-greffe'),
-    );
+    this.pickers.push(picker);
     const size = `${formatMeters(height)} de haut`;
-    const section = this.createSection(speciesKey(name), name, size, query, [
-      varietyChoices,
-      rootstockChoices,
-    ]);
+    const section = this.createSection(speciesKey(name), name, size, query, [picker.element]);
     if (varieties.length === 0) this.armOnClick(section, name);
     return [section];
   }
@@ -175,10 +140,10 @@ export class LibraryPanel {
   private armOnClick(section: HTMLDetailsElement, species: string): void {
     section.querySelector('summary')!.addEventListener('click', (event) => {
       if (this.session.value.armedKind?.species === species) {
-        this.session.patch({ armedKind: null });
+        this.session.arm(null);
         return;
       }
-      this.arm({ species, variety: '', rootstock: '' });
+      this.session.arm({ species, variety: '', rootstock: '' });
       // Déjà dépliée (après un placement ou avec le filtre) : elle le reste.
       if (section.open) {
         event.preventDefault();
@@ -212,81 +177,45 @@ export class LibraryPanel {
     return details;
   }
 
-  private createChoiceButton(
-    species: string,
-    choice: Choice,
-    name: string,
-    label: string,
-  ): HTMLButtonElement {
-    const onclick = (): void => {
-      const isPressed = element.ariaPressed === 'true';
-      // Un second clic arrête le placement (variété) ou retire le porte-greffe.
-      if (isPressed && choice === 'variety') this.session.patch({ armedKind: null });
-      else this.choose(species, choice, isPressed ? '' : name);
-    };
-    const element = h('button', { className: 'chip', onclick }, label);
-    this.choiceButtons.push({ species, choice, name, element });
-    return element;
-  }
-
-  /** Champ pour un nom absent du catalogue, pris en compte pendant la saisie. */
-  private createChoiceInput(
-    species: string,
-    choice: Choice,
-    known: readonly CatalogVariant[],
-    label: string,
-  ): HTMLInputElement {
-    const element = h('input', {
-      type: 'text',
-      className: 'library__other',
-      placeholder: `${label}…`,
-      ariaLabel: `${label} (${species})`,
-      maxLength: MAX_NAME_LENGTH,
-    });
-    element.addEventListener('input', () => {
-      this.typingInput = element;
-      this.choose(species, choice, matchName(known, element.value));
-      this.typingInput = null;
-    });
-    element.addEventListener('keydown', ({ key }) => {
-      if (key === 'Escape') this.session.patch({ armedKind: null });
-    });
-    this.choiceInputs.push({ species, choice, known, element });
-    return element;
-  }
-
   /** Change la variété ou le porte-greffe, en gardant l'autre si l'espèce est la même. */
   private choose(species: string, choice: Choice, name: string): void {
     const { armedKind } = this.session.value;
     const current =
       armedKind?.species === species ? armedKind : { species, variety: '', rootstock: '' };
-    this.arm({ ...current, [choice]: name });
+    this.session.arm({ ...current, [choice]: name });
   }
 
-  private arm(armedKind: TreeKind): void {
-    this.session.patch({ armedKind, selectedTreeId: null });
+  private addToCatalog(species: string, choice: Choice, name: string): void {
+    const { armedKind } = this.session.value;
+    const list = choice === 'variety' ? 'varieties' : 'rootstocks';
+    this.catalog.save(addVariant(this.catalog.value, species, list, name));
+    // Modifier le catalogue abandonne le placement : on le reprend avec le nouveau nom.
+    this.session.arm(armedKind);
+    this.choose(species, choice, name);
   }
 
   private sync(): void {
-    const { step, armedKind, plannedStatus } = this.session.value;
-    this.title.textContent = step === 2 ? 'Placer les arbres conservés' : 'Concevoir le verger';
-    this.statusChoice.hidden = step !== 3;
+    const { step, armedKind, existingStatus } = this.session.value;
+    this.title.textContent = step === 2 ? 'État actuel du verger' : 'Concevoir le verger';
+    this.statusChoice.hidden = step !== 2;
     this.legend.hidden = step !== 3;
-    this.help.textContent = armedKind
-      ? `Cliquez sur la carte pour placer : ${this.describe(armedKind)}. Clic droit ou Échap pour annuler.`
-      : 'Choisissez un arbre ci-dessous, puis cliquez sur la carte. Cliquez sur un arbre de la carte pour le modifier.';
+    this.help.textContent = this.helpText();
     this.help.classList.toggle('help--active', armedKind !== null);
     for (const { status, element } of this.statusButtons) {
-      element.ariaPressed = String(status === plannedStatus);
+      element.ariaPressed = String(status === existingStatus);
     }
-    for (const { species, choice, name, element } of this.choiceButtons) {
-      element.ariaPressed = String(armedKind?.species === species && armedKind[choice] === name);
+    for (const picker of this.pickers) {
+      picker.sync(armedKind?.species === picker.species.name ? armedKind : null);
     }
-    for (const { species, choice, known, element } of this.choiceInputs) {
-      if (element === this.typingInput) continue;
-      const chosen = armedKind?.species === species ? armedKind[choice] : '';
-      element.value = known.some(({ name }) => name === chosen) ? '' : chosen;
+  }
+
+  private helpText(): string {
+    const { step, armedKind } = this.session.value;
+    if (armedKind) {
+      return `Cliquez sur la carte pour placer : ${this.describe(armedKind)}. Clic droit ou Échap pour annuler.`;
     }
+    const trees = step === 2 ? 'les arbres déjà en place' : 'les arbres à planter';
+    return `Placez ${trees} : choisissez une espèce, puis cliquez sur la carte. Cliquez sur un arbre de la carte pour le modifier, puis Ctrl+C et Ctrl+V pour le copier.`;
   }
 
   /** Par exemple « Pommier Golden sur M9 (hauteur 2,5 m, diamètre 2 m) ». */
@@ -305,29 +234,4 @@ function categoryKey(category: string): string {
 
 function speciesKey(name: string): string {
   return `species:${name}`;
-}
-
-function createLegend(): HTMLElement {
-  const entry = (color: string, label: string): HTMLElement => {
-    const swatch = h('span', { className: 'swatch' });
-    swatch.style.setProperty('--swatch', color);
-    return h('li', {}, swatch, label);
-  };
-  return h(
-    'ul',
-    { className: 'legend', ariaLabel: 'Légende' },
-    entry(RATING_COLORS.tooClose, RATING_LABELS.tooClose),
-    entry(RATING_COLORS.good, RATING_LABELS.good),
-    entry(RATING_COLORS.wide, RATING_LABELS.wide),
-    entry(KEPT_COLOR, `${STATUS_LABELS.kept} (non évalué)`),
-  );
-}
-
-/** Minuscules et sans accents, pour que « peche » trouve « Pêcher ». */
-function normalize(text: string): string {
-  return text
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '');
 }

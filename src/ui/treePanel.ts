@@ -18,6 +18,7 @@ import { field, h } from './dom';
 import { formatMeters } from './format';
 import { icon } from './icons';
 import { NameSelect } from './nameSelect';
+import { addTooltip } from './tooltip';
 
 const MAX_LISTED_NEIGHBORS = 5;
 
@@ -36,6 +37,8 @@ export class TreePanel {
     this.changeKind({ rootstock }),
   );
   private readonly status = h('select');
+  /** Masqué à l'étape 3, réservée aux arbres à planter. */
+  private readonly statusField = field('Statut', this.status);
   private readonly height = createDimensionInput('height');
   private readonly diameter = createDimensionInput('diameter');
   private readonly origin = h('input', {
@@ -62,7 +65,15 @@ export class TreePanel {
       ...Object.entries(STATUS_LABELS).map(([value, label]) => h('option', { value }, label)),
     );
     const close = (): void => session.patch({ selectedTreeId: null });
-    const remove = (): void => this.remove();
+    const closeButton = h('button', { className: 'link', onclick: close }, icon(X), 'Fermer');
+    addTooltip(closeButton, 'Échap');
+    const removeButton = h(
+      'button',
+      { className: 'button button--danger', onclick: () => this.remove() },
+      icon(Trash2),
+      'Supprimer',
+    );
+    addTooltip(removeButton, 'Suppr');
     this.element = h(
       'section',
       { className: 'panel panel--tree', hidden: true },
@@ -70,7 +81,7 @@ export class TreePanel {
         'div',
         { className: 'panel__header' },
         this.title,
-        h('button', { className: 'link', onclick: close }, icon(X), 'Fermer'),
+        closeButton,
       ),
       this.spacing,
       h(
@@ -83,13 +94,13 @@ export class TreePanel {
         field('Diamètre ramure (m)', this.diameter),
         field('Provenance', this.origin),
         field('Année de plantation', this.year),
-        field('Statut', this.status),
+        this.statusField,
       ),
       h(
         'div',
         { className: 'panel__actions' },
         this.lock,
-        h('button', { className: 'button button--danger', onclick: remove }, icon(Trash2), 'Supprimer'),
+        removeButton,
       ),
     );
     container.append(this.element);
@@ -112,7 +123,7 @@ export class TreePanel {
       this.changeKind({ species: this.species.value, variety: '', rootstock: '' }),
     );
     this.status.addEventListener('change', () =>
-      this.change({ status: this.status.value as TreeStatus }),
+      this.change({ status: this.status.value as TreeStatus, disabled: false }),
     );
     this.origin.addEventListener('change', () => this.change({ origin: this.origin.value.trim() }));
     this.height.addEventListener('change', () => this.changeDimension('height', this.height));
@@ -187,6 +198,7 @@ export class TreePanel {
     this.variety.update(known?.varieties.map(({ name }) => name) ?? [], tree.variety);
     this.rootstock.update(known?.rootstocks.map(({ name }) => name) ?? [], tree.rootstock);
     this.status.value = tree.status;
+    this.statusField.hidden = this.session.value.step === 3;
     this.height.value = String(tree.height);
     this.diameter.value = String(tree.diameter);
     this.origin.value = tree.origin;

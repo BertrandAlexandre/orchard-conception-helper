@@ -12,7 +12,7 @@ export type Ring = readonly Position[];
 /**
  * Rôle d'un arbre dans le projet :
  * - `kept` : en place et à conserver (étape 2) ;
- * - `removable` : en place mais pouvant être supprimé (étape 3) ;
+ * - `removable` : en place mais pouvant être supprimé (étape 2) ;
  * - `future` : à planter (étape 3).
  */
 export type TreeStatus = 'kept' | 'removable' | 'future';
@@ -41,6 +41,8 @@ export interface Tree extends TreeKind, Dimensions {
   readonly position: Position;
   readonly status: TreeStatus;
   readonly locked: boolean;
+  /** Arbre supprimable ignoré dans le calcul des distances, comme s'il était enlevé. */
+  readonly disabled: boolean;
   /** Provenance (pépinière, greffe...), vide si inconnue. */
   readonly origin: string;
   readonly plantingYear: number | null;
@@ -60,6 +62,9 @@ export interface Orchard {
 export interface CatalogVariant extends Partial<Dimensions> {
   readonly name: string;
 }
+
+/** Listes d'une espèce, rangées de l'élément le plus populaire au moins populaire. */
+export type VariantList = 'varieties' | 'rootstocks';
 
 export interface CatalogSpecies extends Dimensions {
   readonly name: string;

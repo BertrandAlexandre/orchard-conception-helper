@@ -1,5 +1,12 @@
 /** Lecture, validation et recherche dans un catalogue d'arbres. */
-import type { Catalog, CatalogSpecies, CatalogVariant, Dimensions, TreeKind } from './types';
+import type {
+  Catalog,
+  CatalogSpecies,
+  CatalogVariant,
+  Dimensions,
+  TreeKind,
+  VariantList,
+} from './types';
 
 export const DIMENSION_LIMITS = {
   height: { min: 0.1, max: 60 },
@@ -23,6 +30,41 @@ export function sameName(a: string, b: string): boolean {
 /** Nettoie un nom saisi et reprend l'écriture du catalogue s'il y figure (« golden » → « Golden »). */
 export function matchName(items: readonly { name: string }[], typed: string): string {
   return items.find(({ name }) => sameName(name, typed))?.name ?? cleanName(typed);
+}
+
+/** Éléments dont le nom contient `query`, sans tenir compte des accents ni de la casse. */
+export function filterByName<T extends { name: string }>(items: readonly T[], query: string): T[] {
+  const searched = simplify(query);
+  return items.filter(({ name }) => simplify(name).includes(searched));
+}
+
+/** Minuscules et sans accents, pour que « peche » trouve « Pêcher ». */
+function simplify(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '');
+}
+
+/** Ajoute une variété ou un porte-greffe sans dimensions, en fin de liste. */
+export function addVariant(
+  catalog: Catalog,
+  speciesName: string,
+  list: VariantList,
+  name: string,
+): Catalog {
+  return {
+    ...catalog,
+    species: catalog.species.map((species) =>
+      species.name === speciesName ? { ...species, [list]: [...species[list], { name }] } : species,
+    ),
+  };
+}
+
+/** Déplace un élément ; `to` est sa position finale. */
+export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
+  return items.toSpliced(from, 1).toSpliced(to, 0, items[from]!);
 }
 
 /**

@@ -1,14 +1,26 @@
 /** Fenêtre de gestion du catalogue : ajout, modification, suppression, import et export. */
-import { Download, Plus, RotateCcw, Trash2, Upload, X, type IconNode } from 'lucide';
+import {
+  ChevronDown,
+  ChevronUp,
+  Download,
+  GripVertical,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Upload,
+  X,
+  type IconNode,
+} from 'lucide';
 import {
   DIMENSION_LIMITS,
   listCategories,
   MAX_NAME_LENGTH,
+  moveItem,
   normalizeDimension,
   parseCatalogJson,
   sameName,
 } from '../domain/catalog';
-import type { CatalogSpecies, CatalogVariant, Dimensions } from '../domain/types';
+import type { CatalogSpecies, CatalogVariant, Dimensions, VariantList } from '../domain/types';
 import type { CatalogStore } from '../state/catalogStore';
 import { downloadFile, field, h } from './dom';
 import { icon } from './icons';
@@ -16,20 +28,18 @@ import { icon } from './icons';
 const CATEGORY_LIST_ID = 'category-suggestions';
 
 /** Les variétés et les porte-greffes d'une espèce se modifient de la même façon. */
-type VariantList = 'varieties' | 'rootstocks';
-
 const VARIANT_LABELS = {
   varieties: {
     title: 'Variétés',
     add: 'Nouvelle variété',
     name: 'Nom de la variété',
-    help: "Nom, hauteur (H) et diamètre (D). Laissez une dimension vide pour reprendre celle de l'espèce.",
+    help: "Les dimensions laissées vides sont celles de l'espèce. Placez les variétés les plus populaires en haut : les 5 premières sont proposées d'abord.",
   },
   rootstocks: {
     title: 'Porte-greffes',
     add: 'Nouveau porte-greffe',
     name: 'Nom du porte-greffe',
-    help: 'Les dimensions du porte-greffe choisi remplacent celles de la variété.',
+    help: "Leur hauteur (H) et leur diamètre (D) remplacent ceux de la variété ; laissés vides, ce sont ceux de l'espèce. Placez les plus populaires en haut : les 5 premiers sont proposés d'abord.",
   },
 } as const;
 
@@ -42,6 +52,10 @@ export class CatalogEditor {
   /** Catégories existantes, proposées pendant la saisie. */
   private readonly categorySuggestions = h('datalist', { id: CATEGORY_LIST_ID });
   private selectedIndex = 0;
+  /** Ligne en cours de déplacement. */
+  private dragged: { list: VariantList; index: number } | null = null;
+  /** Listes repliées, conservées d'une espèce à l'autre. */
+  private readonly closedLists = new Set<VariantList>();
 
   constructor(private readonly catalog: CatalogStore) {
     const action = (node: IconNode, label: string, onclick: () => void): HTMLButtonElement =>
@@ -148,37 +162,106 @@ export class CatalogEditor {
         icon(Trash2),
         "Supprimer l'espèce",
       ),
-      ...this.createVariantSection('varieties'),
-      ...this.createVariantSection('rootstocks'),
+      this.createVariantSection('rootstocks'),
+      this.createVariantSection('varieties'),
     );
   }
 
-  private createVariantSection(list: VariantList): HTMLElement[] {
+  /** Met à jour l'espèce affichée sans perdre la position de défilement. */
+  private refreshDetails(): void {
+    const { scrollTop } = this.details;
+    this.renderDetails();
+    this.details.scrollTop = scrollTop;
+  }
+
+  private createVariantSection(list: VariantList): HTMLElement {
     const labels = VARIANT_LABELS[list];
-    const rows = this.current[list].map((variant, index) =>
-      this.createVariantRow(list, variant, index),
-    );
-    return [
-      h('h3', {}, labels.title),
+    const variants = this.current[list];
+    const rows = variants.map((variant, index) => this.createVariantRow(list, variant, index));
+    const section = h(
+      'details',
+      { className: 'editor__section', open: !this.closedLists.has(list) },
+      h('summary', {}, h('h3', {}, `${labels.title} (${variants.length})`)),
       h('p', { className: 'help' }, labels.help),
       h('div', { className: 'editor__variants' }, ...rows),
       createAddForm(labels.add, (name) => this.addVariant(list, name)),
-    ];
+    );
+    section.dataset.list = list;
+    section.addEventListener('toggle', () => {
+      if (section.open) this.closedLists.delete(list);
+      else this.closedLists.add(list);
+    });
+    return section;
   }
 
   private createVariantRow(list: VariantList, variant: CatalogVariant, index: number): HTMLElement {
     const name = createNameInput(variant.name, (value) => this.renameVariant(list, index, value));
     name.ariaLabel = VARIANT_LABELS[list].name;
-    const ariaLabel = `Supprimer ${variant.name}`;
-    const onclick = (): void => this.removeVariant(list, index);
-    return h(
+    const action = (
+      node: IconNode,
+      title: string,
+      onclick: () => void,
+      disabled = false,
+      className = 'icon-button',
+    ): HTMLButtonElement => {
+      const ariaLabel = `${title} : ${variant.name}`;
+      return h('button', { className, title, ariaLabel, disabled, onclick }, icon(node));
+    };
+    const isLast = index === this.current[list].length - 1;
+    const grip = h('span', { className: 'editor__grip', title: 'Glisser pour ranger' }, icon(GripVertical));
+    const row = h(
       'div',
       { className: 'editor__variant' },
+      grip,
       name,
       this.createVariantDimension(list, index, 'height'),
       this.createVariantDimension(list, index, 'diameter'),
-      h('button', { className: 'link link--danger', ariaLabel, onclick }, icon(Trash2), 'Supprimer'),
+      action(ChevronUp, 'Monter', () => this.moveVariant(list, index, index - 1), index === 0),
+      action(ChevronDown, 'Descendre', () => this.moveVariant(list, index, index + 1), isLast),
+      action(
+        Trash2,
+        'Supprimer',
+        () => this.removeVariant(list, index),
+        false,
+        'icon-button icon-button--danger',
+      ),
     );
+    this.makeDraggable(row, grip, list, index);
+    return row;
+  }
+
+  /** Permet de ranger une ligne en la faisant glisser par sa poignée. */
+  private makeDraggable(
+    row: HTMLElement,
+    grip: HTMLElement,
+    list: VariantList,
+    index: number,
+  ): void {
+    // La ligne n'est déplaçable que par la poignée, pour pouvoir sélectionner le texte des champs.
+    grip.addEventListener('pointerdown', () => (row.draggable = true));
+    grip.addEventListener('pointerup', () => (row.draggable = false));
+    row.addEventListener('dragstart', (event) => {
+      this.dragged = { list, index };
+      event.dataTransfer!.effectAllowed = 'move';
+      row.classList.add('editor__variant--dragged');
+    });
+    row.addEventListener('dragend', () => {
+      this.dragged = null;
+      row.draggable = false;
+      row.classList.remove('editor__variant--dragged');
+    });
+    row.addEventListener('dragover', (event) => {
+      if (this.dragged?.list !== list) return;
+      event.preventDefault();
+      // Le trait indique de quel côté de cette ligne l'autre va se placer.
+      row.dataset.drop = this.dragged.index < index ? 'after' : 'before';
+    });
+    row.addEventListener('dragleave', () => delete row.dataset.drop);
+    row.addEventListener('drop', (event) => {
+      event.preventDefault();
+      delete row.dataset.drop;
+      if (this.dragged?.list === list) this.moveVariant(list, this.dragged.index, index);
+    });
   }
 
   private createCategoryInput(): HTMLInputElement {
@@ -264,7 +347,9 @@ export class CatalogEditor {
     const variants = this.current[list];
     if (isDuplicate(variants, name)) return false;
     this.changeSpecies({ [list]: [...variants, { name }] });
-    this.render();
+    this.refreshDetails();
+    // Le formulaire a été recréé : on peut enchaîner les ajouts.
+    this.details.querySelector<HTMLElement>(`[data-list="${list}"] .editor__add input`)?.focus();
     return true;
   }
 
@@ -276,7 +361,20 @@ export class CatalogEditor {
 
   private removeVariant(list: VariantList, index: number): void {
     this.changeSpecies({ [list]: this.current[list].toSpliced(index, 1) });
-    this.render();
+    this.refreshDetails();
+  }
+
+  private moveVariant(list: VariantList, from: number, to: number): void {
+    if (from === to) return;
+    const focusedTitle = (document.activeElement as HTMLElement | null)?.title;
+    this.changeSpecies({ [list]: moveItem(this.current[list], from, to) });
+    this.refreshDetails();
+    // Rend le focus au même bouton, pour monter un élément de plusieurs rangs.
+    const row = this.details.querySelector(
+      `[data-list="${list}"] .editor__variant:nth-child(${to + 1})`,
+    );
+    const buttons = [...(row?.querySelectorAll('button') ?? [])];
+    buttons.find(({ title }) => title === focusedTitle)?.focus();
   }
 
   private changeVariant(list: VariantList, index: number, changes: Partial<CatalogVariant>): void {

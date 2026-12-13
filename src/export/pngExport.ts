@@ -9,9 +9,11 @@ import L from 'leaflet';
 import {
   KEPT_COLOR,
   RATING_COLORS,
+  CROWN_FILL_OPACITY,
   RATING_LABELS,
   STATUS_LABELS,
   treeAppearance,
+  type TreeAppearance,
   ZONE_COLOR,
 } from '../domain/appearance';
 import { contentPositions, metersPerPixel } from '../domain/geo';
@@ -167,40 +169,37 @@ function drawTrees(
   }));
 
   for (const { tree, center, radius } of shapes) {
-    const { color, fillOpacity, dashed } = treeAppearance(
-      tree.status,
-      assessments.get(tree.id)?.rating,
-    );
-    drawCrown(context, center, radius, color, fillOpacity, dashed);
+    const appearance = treeAppearance(tree, assessments.get(tree.id)?.rating);
+    drawCrown(context, center, radius, appearance);
   }
   // Les noms sont dessinés en dernier, au-dessus de toutes les ramures.
   for (const { tree, center, radius } of shapes) {
     const fontSize = Math.min(24, Math.max(12, radius / 3.5));
     const lineHeight = fontSize * 1.2;
     const lines = [tree.species, ...treeDetails(tree)];
+    context.globalAlpha = treeAppearance(tree, undefined).opacity;
     const top = center.y - ((lines.length - 1) * lineHeight) / 2;
     lines.forEach((line, index) => {
       context.font = `${index === 0 ? 700 : 500} ${fontSize}px ${FONT}`;
       drawOutlinedText(context, line, center.x, top + index * lineHeight);
     });
   }
+  context.globalAlpha = 1;
 }
 
 function drawCrown(
   context: CanvasRenderingContext2D,
   center: { x: number; y: number },
   radius: number,
-  color: string,
-  fillOpacity: number,
-  dashed: boolean,
+  { color, opacity, dashed }: TreeAppearance,
 ): void {
   context.save();
   context.beginPath();
   context.arc(center.x, center.y, radius, 0, 2 * Math.PI);
   context.fillStyle = color;
-  context.globalAlpha = fillOpacity;
+  context.globalAlpha = opacity * CROWN_FILL_OPACITY;
   context.fill();
-  context.globalAlpha = 1;
+  context.globalAlpha = opacity;
   context.setLineDash(dashed ? [12, 9] : []);
   context.lineWidth = 4;
   context.strokeStyle = color;
@@ -242,7 +241,7 @@ function drawLegend(context: CanvasRenderingContext2D, top: number): void {
     ],
     [
       { label: STATUS_LABELS.kept, color: KEPT_COLOR, dashed: false },
-      { label: `${STATUS_LABELS.removable} (pointillés)`, color: '#59635b', dashed: true },
+      { label: STATUS_LABELS.removable, color: KEPT_COLOR, dashed: true },
     ],
   ];
   context.font = `500 22px ${FONT}`;
@@ -252,7 +251,7 @@ function drawLegend(context: CanvasRenderingContext2D, top: number): void {
     const y = top + 42 + rowIndex * 46;
     let x = 45;
     for (const { label, color, dashed } of row) {
-      drawCrown(context, { x, y }, 13, color, 0.5, dashed);
+      drawCrown(context, { x, y }, 13, { color, opacity: 1, dashed });
       context.fillStyle = '#1d2a20';
       context.fillText(label, x + 24, y);
       x += 24 + context.measureText(label).width + 50;

@@ -1,6 +1,6 @@
 /** Apparence des arbres, commune à la carte, à la légende et à l'export PNG. */
 import type { SpacingRating } from './spacing';
-import type { TreeStatus } from './types';
+import type { Tree, TreeStatus } from './types';
 
 export const RATING_COLORS: Record<SpacingRating, string> = {
   tooClose: '#d92d20',
@@ -8,7 +8,7 @@ export const RATING_COLORS: Record<SpacingRating, string> = {
   wide: '#12652d',
 };
 
-/** Couleur des arbres conservés, qui ne sont pas évalués. */
+/** Couleur des arbres en place, qui ne sont pas évalués. */
 export const KEPT_COLOR = '#4f7fd1';
 
 export const ZONE_COLOR = '#ffd23f';
@@ -20,25 +20,29 @@ export const RATING_LABELS: Record<SpacingRating, string> = {
 };
 
 export const STATUS_LABELS: Record<TreeStatus, string> = {
-  kept: 'En place, conservé',
+  kept: 'En place, à conserver',
   removable: 'En place, supprimable',
   future: 'À planter',
 };
 
 export interface TreeAppearance {
   readonly color: string;
-  readonly fillOpacity: number;
+  /** Opacité de tout l'arbre, réduite s'il est désactivé. */
+  readonly opacity: number;
   /** Les arbres supprimables ont un contour en pointillés. */
   readonly dashed: boolean;
 }
 
+/** Opacité du remplissage des ramures, à multiplier par celle de l'arbre. */
+export const CROWN_FILL_OPACITY = 0.5;
+
 export function treeAppearance(
-  status: TreeStatus,
+  { status, disabled }: Pick<Tree, 'status' | 'disabled'>,
   rating: SpacingRating | undefined,
 ): TreeAppearance {
   return {
     color: rating ? RATING_COLORS[rating] : KEPT_COLOR,
-    fillOpacity: 0.5,
+    opacity: disabled ? 0.35 : 1,
     dashed: status === 'removable',
   };
 }

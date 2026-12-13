@@ -5,7 +5,12 @@
  * marqueur rond de même taille qui reçoit la souris et porte le nom.
  */
 import L from 'leaflet';
-import { RATING_LABELS, STATUS_LABELS, treeAppearance } from '../domain/appearance';
+import {
+  CROWN_FILL_OPACITY,
+  RATING_LABELS,
+  STATUS_LABELS,
+  treeAppearance,
+} from '../domain/appearance';
 import { metersPerPixel, snapPosition } from '../domain/geo';
 import { treeDetails, updateTree } from '../domain/orchard';
 import { assessTrees, type TreeAssessment } from '../domain/spacing';
@@ -55,31 +60,38 @@ export class TreeLayer {
     }
     for (const tree of trees) this.renderTree(tree, assessments.get(tree.id));
 
-    // À l'étape 1 et pendant un placement, les clics traversent les arbres.
-    const { step, armedKind } = this.session.value;
-    this.map.getContainer().classList.toggle('trees-passive', step === 1 || armedKind !== null);
+    // À l'étape 1, pendant un placement ou une copie, la souris traverse les arbres.
+    const { step, armedKind, copiedTree } = this.session.value;
+    const isPassive = step === 1 || armedKind !== null || copiedTree !== null;
+    this.map.getContainer().classList.toggle('trees-passive', isPassive);
   }
 
   private renderTree(tree: Tree, assessment: TreeAssessment | undefined): void {
     const { crown, marker } = this.views.get(tree.id) ?? this.createView(tree);
     const isSelected = this.session.value.selectedTreeId === tree.id;
-    const { color, fillOpacity, dashed } = treeAppearance(tree.status, assessment?.rating);
+    const { color, opacity, dashed } = treeAppearance(tree, assessment?.rating);
 
     crown.setLatLng(tree.position).setRadius(tree.diameter / 2);
     crown.setStyle({
       color: isSelected ? '#ffffff' : color,
       weight: isSelected ? 4 : 2.5,
       fillColor: color,
-      fillOpacity,
+      opacity,
+      fillOpacity: opacity * CROWN_FILL_OPACITY,
       dashArray: dashed ? '7 6' : '',
     });
 
     marker.setLatLng(tree.position);
     // Les petits arbres passent devant les grands, pour rester accessibles.
     marker.setZIndexOffset(-Math.round(tree.diameter * 1000));
-    if (tree.locked) marker.dragging?.disable();
+    marker.setOpacity(opacity);
+    // Dans le mode de désactivation, un clic un peu glissé ne doit pas déplacer l'arbre.
+    const isFixed = tree.locked || this.canToggle(tree);
+    if (isFixed) marker.dragging?.disable();
     else marker.dragging?.enable();
-    this.renderMarkerElement(marker.getElement()!, tree, assessment, isSelected);
+    const element = marker.getElement()!;
+    element.classList.toggle('tree-marker--fixed', isFixed);
+    this.renderMarkerElement(element, tree, assessment, isSelected);
   }
 
   private renderMarkerElement(
@@ -96,11 +108,11 @@ export class TreeLayer {
       marginLeft: `${-size / 2}px`,
       marginTop: `${-size / 2}px`,
     });
-    element.classList.toggle('tree-marker--locked', tree.locked);
 
     const status = assessment ? RATING_LABELS[assessment.rating] : STATUS_LABELS[tree.status];
     const details = treeDetails(tree);
-    const description = [tree.species, ...details, status, tree.locked && 'verrouillé']
+    const states = [tree.disabled && 'désactivé', tree.locked && 'verrouillé'];
+    const description = [tree.species, ...details, status, ...states]
       .filter(Boolean)
       .join(' – ');
     element.title = description;
@@ -126,7 +138,7 @@ export class TreeLayer {
       icon: L.divIcon({ className: 'tree-marker' }),
       draggable: true,
     });
-    marker.on('click', () => this.session.patch({ selectedTreeId: tree.id }));
+    marker.on('click', () => this.handleClick(tree.id));
     marker.on('drag', () => this.previewMove(tree.id, marker.getLatLng()));
     marker.on('dragend', () => {
       const position = snapPosition(marker.getLatLng());
@@ -138,6 +150,21 @@ export class TreeLayer {
     const view = { crown, marker };
     this.views.set(tree.id, view);
     return view;
+  }
+
+  /** Indique si un clic doit désactiver ou réactiver l'arbre au lieu de le sélectionner. */
+  private canToggle({ status }: Tree): boolean {
+    return this.session.value.disableMode && status === 'removable';
+  }
+
+  private handleClick(id: string): void {
+    const tree = this.orchard.value.trees.find((item) => item.id === id);
+    if (!tree) return;
+    if (this.canToggle(tree)) {
+      this.orchard.update((orchard) => updateTree(orchard, id, { disabled: !tree.disabled }));
+    } else {
+      this.session.patch({ selectedTreeId: id });
+    }
   }
 
   /** Pendant un déplacement, recalcule les couleurs sans modifier le verger enregistré. */
