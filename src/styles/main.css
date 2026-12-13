@@ -251,7 +251,7 @@ select {
 /* Barre du haut */
 .topbar {
   position: relative;
-  z-index: 1; /* Les résultats de recherche passent au-dessus de la carte. */
+  z-index: 2; /* Les info-bulles passent au-dessus de la carte et de la fiche d'arbre. */
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
@@ -356,11 +356,13 @@ select {
 .workspace {
   display: grid;
   flex: 1;
-  grid-template-columns: 350px 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 350px minmax(0, 1fr);
   min-height: 0;
 }
 
 .sidebar {
+  grid-area: 1 / 1;
   overflow-y: auto;
   border-right: 1px solid var(--line);
 }
@@ -414,9 +416,35 @@ select {
   padding: 16px;
 }
 
+/* La fiche est placée directement dans la grille, par-dessus la carte. */
+.tree-panel {
+  display: contents;
+}
+
 .panel--tree {
+  z-index: 1;
+  grid-area: 1 / 2;
+  align-self: start;
+  justify-self: end;
+  width: 320px;
+  max-height: calc(100% - 60px); /* Laisse visibles l'échelle et les mentions de la carte. */
+  margin: 10px;
+  overflow-y: auto;
   background: var(--surface-soft);
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+/* En bas de la fiche, une info-bulle placée en dessous serait coupée. */
+.panel--tree .panel__actions [data-tooltip]::after {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+
+/* Le zoom et le choix des couches se décalent pour rester accessibles à côté de la fiche. */
+.workspace:has(.panel--tree:not([hidden])) .leaflet-top.leaflet-right {
+  right: 330px;
 }
 
 .panel__header {
@@ -613,6 +641,7 @@ select {
 
 /* Carte */
 .map {
+  grid-area: 1 / 2;
   z-index: 0; /* Isole les nombreux z-index internes de Leaflet. */
   min-height: 0;
   font: inherit;
@@ -954,15 +983,34 @@ kbd {
 /* Petits écrans : la carte passe au-dessus du panneau */
 @media (max-width: 760px) {
   .workspace {
-    grid-template-rows: 48% 1fr;
-    grid-template-columns: 1fr;
+    grid-template-rows: 48% minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .map {
-    grid-row: 1;
+    grid-area: 1 / 1;
+  }
+
+  /* La fiche recouvre le panneau du bas plutôt que la carte, trop petite. */
+  .panel--tree {
+    grid-area: 2 / 1;
+    align-content: start;
+    align-self: stretch;
+    justify-self: stretch;
+    width: auto;
+    max-height: none;
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .workspace:has(.panel--tree:not([hidden])) .leaflet-top.leaflet-right {
+    right: 0;
   }
 
   .sidebar {
+    grid-area: 2 / 1;
     border-top: 1px solid var(--line);
     border-right: 0;
   }

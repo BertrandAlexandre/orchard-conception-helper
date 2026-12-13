@@ -66,7 +66,12 @@ const zonePanel = new ZonePanel(orchard, session, drawing, createSearchBox(mapVi
 const libraryPanel = new LibraryPanel(catalog, session);
 const catalogEditor = new CatalogEditor(catalog);
 getRequired('step-panel').append(zonePanel.element, libraryPanel.element);
-new TreePanel(getRequired('tree-panel'), orchard, session, catalog);
+const treePanel = new TreePanel(getRequired('tree-panel'), orchard, session, catalog);
+session.subscribe(({ selectedTreeId }, previous) => {
+  if (selectedTreeId === previous.selectedTreeId) return;
+  const tree = orchard.value.trees.find(({ id }) => id === selectedTreeId);
+  if (tree) mapView.revealBeside(tree.position, treePanel.element);
+});
 createStepNavigation(getRequired('steps'), session, goToStep);
 const openHelp = createHelpDialog();
 const withAlt = createToolbar(

@@ -1,4 +1,4 @@
-/** Panneau de modification de l'arbre sélectionné. */
+/** Fiche de l'arbre sélectionné, flottant sur la carte. */
 import { Lock, LockOpen, Trash2, X } from 'lucide';
 import { RATING_COLORS, RATING_LABELS, STATUS_LABELS } from '../domain/appearance';
 import {
@@ -28,7 +28,7 @@ const MAX_LISTED_NEIGHBORS = 5;
  * perdre le focus quand on passe d'un champ à l'autre avec la touche Tab.
  */
 export class TreePanel {
-  private readonly element: HTMLElement;
+  readonly element: HTMLElement;
   private readonly title = h('h2');
   private readonly species = h('select');
   private readonly variety = new NameSelect(t('common.variety'), t('tree.noVariety'), (variety) =>

@@ -15,6 +15,8 @@ import {
 const MAX_ZOOM = 22;
 /** Vu de plus loin, le cadastre est illisible ou absent. */
 const MIN_CADASTRE_ZOOM = 14;
+/** Espace laissé entre un arbre et la fiche qui le cachait, en pixels. */
+const REVEAL_MARGIN = 60;
 const FRANCE: L.LatLngBoundsExpression = [
   [42.2, -5],
   [51.2, 8.4],
@@ -64,6 +66,16 @@ export class MapView {
     if (positions.length === 0) return;
     const bounds = L.latLngBounds(positions.map(({ lat, lng }) => [lat, lng]));
     this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 21 });
+  }
+
+  /** Décale la carte vers la gauche si un panneau flottant à droite cache cette position. */
+  revealBeside(position: Position, panel: HTMLElement): void {
+    const map = this.map.getContainer().getBoundingClientRect();
+    const { left, top, bottom } = panel.getBoundingClientRect();
+    const point = this.map.latLngToContainerPoint(position);
+    const x = map.left + point.x;
+    const y = map.top + point.y;
+    if (x > left && y > top && y < bottom) this.map.panBy([x - left + REVEAL_MARGIN, 0]);
   }
 
   centerOn(position: Position, zoom: number): void {
