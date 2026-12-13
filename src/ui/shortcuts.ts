@@ -12,6 +12,8 @@ export function installShortcuts(
   // Pendant un placement, le clic droit l'abandonne au lieu d'ouvrir le menu du navigateur.
   document.addEventListener('contextmenu', (event) => {
     if (!session.value.armedKind) return;
+    // Dans un champ, le menu du navigateur reste utile, par exemple pour coller.
+    if (event.target instanceof Element && event.target.closest('input')) return;
     event.preventDefault();
     session.patch({ armedKind: null });
   });

@@ -35,9 +35,15 @@ Le dossier `dist/` ne contient que des fichiers statiques : il peut être publi�
 
 Dans la liste, les arbres sont rangés par catégorie. Un arbre placé est aussitôt sélectionné et peut être déplacé ; pour en placer un autre, choisissez-le à nouveau dans la liste.
 
-Sur la carte, chaque arbre affiche son espèce et, dès que le zoom le permet, sa variété, sa provenance et son année de plantation si elles sont renseignées. Le PNG affiche toujours toutes ces informations.
+Vous pouvez choisir une variété, un porte-greffe ou les deux, et saisir un nom absent du catalogue dans « Autre… ». Cliquer sur une espèce sans variété la sélectionne directement. L'arbre placé prend les dimensions :
 
-Cliquez sur un arbre pour modifier son espèce, sa variété, ses dimensions, sa provenance ou son année de plantation, pour le verrouiller ou pour le supprimer. Faites-le glisser pour le déplacer.
+- de l'espèce, si la variété ou le porte-greffe a été saisi à la main ;
+- sinon du porte-greffe, s'il est choisi ;
+- sinon de la variété, ou de l'espèce si rien n'est choisi.
+
+Sur la carte, chaque arbre affiche son espèce et, dès que le zoom le permet, sa variété, son porte-greffe, sa provenance et son année de plantation si elles sont renseignées. Le PNG affiche toujours toutes ces informations.
+
+Cliquez sur un arbre pour modifier son espèce, sa variété, son porte-greffe, ses dimensions, sa provenance ou son année de plantation, pour le verrouiller ou pour le supprimer. Faites-le glisser pour le déplacer.
 
 Le thème clair ou sombre suit le réglage de votre ordinateur.
 
@@ -77,13 +83,14 @@ Le catalogue par défaut est `src/data/default-catalog.json`. L'import et l'expo
       "category": "Arbres à fruits à coque",
       "height": 16,
       "diameter": 13,
-      "varieties": [{ "name": "Franquette" }, { "name": "Lara", "height": 10, "diameter": 8 }]
+      "varieties": [{ "name": "Franquette" }, { "name": "Lara", "height": 10, "diameter": 8 }],
+      "rootstocks": [{ "name": "Juglans regia", "height": 14, "diameter": 12 }]
     }
   ]
 }
 ```
 
-La catégorie est un texte libre et facultatif : une nouvelle catégorie apparaît dans la liste dès qu'une espèce l'utilise. La hauteur et le diamètre de ramure sont en mètres, à l'âge adulte. Les anciens fichiers qui indiquent un rayon (`radius`) sont convertis à l'import. Celles d'une variété sont facultatives et remplacent celles de l'espèce. Les valeurs du catalogue par défaut sont indicatives : adaptez-les à votre sol, à votre climat et à vos porte-greffes.
+La catégorie est un texte libre et facultatif : une nouvelle catégorie apparaît dans la liste dès qu'une espèce l'utilise. La hauteur et le diamètre de ramure sont en mètres, à l'âge adulte. Celles d'une variété (`varieties`) ou d'un porte-greffe (`rootstocks`) sont facultatives et remplacent celles de l'espèce ; ces deux listes le sont aussi. Les anciens fichiers qui indiquent un rayon (`radius`) sont convertis à l'import. Les valeurs du catalogue par défaut sont indicatives : adaptez-les à votre sol, à votre climat et à vos porte-greffes.
 
 ## Organisation du code
 

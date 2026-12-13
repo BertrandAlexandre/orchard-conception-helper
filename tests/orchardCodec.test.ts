@@ -56,6 +56,27 @@ describe('orchardCodec', () => {
     expect(withoutIds(decodeOrchard(link))).toEqual(withoutIds(sample));
   });
 
+  const grafted: Orchard = {
+    ...sample,
+    trees: [
+      ...sample.trees,
+      treeAt(20, 0, { variety: 'Golden', rootstock: 'M9' }),
+      treeAt(25, 0, { variety: 'Golden', rootstock: 'M9', plantingYear: 2027 }),
+      treeAt(30, 0, { variety: 'Golden', rootstock: 'Franc' }),
+      treeAt(35, 0, { variety: 'Golden' }),
+    ],
+  };
+
+  it('conserve les porte-greffes', () => {
+    expect(withoutIds(decodeOrchard(encodeOrchard(grafted)))).toEqual(withoutIds(grafted));
+  });
+
+  it('relit un ancien lien (version 3, avec des porte-greffes)', () => {
+    const link =
+      'B-Ngh0oyiAUcXlkA1AYq7hQOd5YAk_iH-T2beZDTFZ9Nkp1nXjIwNZfa6CfZsUGSGZOvJSso3yYzMl_qvaFzonUG0232VfzPuR_ycJi8rXrvxMBopPGVkYnJrIWRgdnTRYphB6MSYyvbZyEWoITTBdZjIgysbEYaUgwtjEpODE2MDKzsRhpMQB4Dq5EGAA';
+    expect(withoutIds(decodeOrchard(link))).toEqual(withoutIds(grafted));
+  });
+
   it.each(['A', 'zzzz', '%%%', encodeOrchard(sample).slice(0, -12)])(
     'refuse un lien abîmé (%s)',
     (text) => {

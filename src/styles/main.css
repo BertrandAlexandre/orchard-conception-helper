@@ -371,7 +371,8 @@ select {
   gap: 10px;
 }
 
-/* Le statut, plus long, occupe toute la largeur. */
+/* L'espèce et le statut occupent toute la largeur ; les autres champs vont par deux. */
+.panel--tree .field:first-child,
 .panel--tree .field:last-child {
   grid-column: 1 / -1;
 }
@@ -465,11 +466,27 @@ select {
   font-weight: 600;
 }
 
-.library__varieties {
+.library__choices {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px 4px 12px;
+}
+
+.library__label {
+  align-self: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Nom hors catalogue, à la suite des boutons. */
+.library .library__other {
+  flex: 1 1 130px;
+  width: 130px;
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 14px;
+  border-radius: 16px;
 }
 
 .chip {
@@ -719,12 +736,12 @@ select {
   grid-template-columns: 1fr 1fr;
 }
 
-.editor__varieties {
+.editor__variants {
   display: grid;
   gap: 8px;
 }
 
-.editor__variety {
+.editor__variant {
   display: grid;
   grid-template-columns: 1fr 84px 84px auto;
   gap: 8px;

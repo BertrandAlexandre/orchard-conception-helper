@@ -1,9 +1,14 @@
 /** Panneau des étapes 2 et 3 : choix d'un arbre du catalogue à placer sur la carte. */
 import { Axe, Sprout } from 'lucide';
 import { KEPT_COLOR, RATING_COLORS, RATING_LABELS, STATUS_LABELS } from '../domain/appearance';
-import { groupByCategory } from '../domain/catalog';
+import {
+  findDimensions,
+  groupByCategory,
+  matchName,
+  MAX_NAME_LENGTH,
+} from '../domain/catalog';
 import { fullTreeName } from '../domain/orchard';
-import type { Catalog, CatalogSpecies, TreeKind } from '../domain/types';
+import type { Catalog, CatalogSpecies, CatalogVariant, TreeKind } from '../domain/types';
 import type { CatalogStore } from '../state/catalogStore';
 import type { SessionStore } from '../state/session';
 import { h } from './dom';
@@ -14,6 +19,24 @@ const PLANNED_STATUSES = [
   { status: 'future', node: Sprout },
   { status: 'removable', node: Axe },
 ] as const;
+
+/** Partie de l'arbre choisie par un bouton ou un champ de la liste. */
+type Choice = 'variety' | 'rootstock';
+
+interface ChoiceButton {
+  readonly species: string;
+  readonly choice: Choice;
+  readonly name: string;
+  readonly element: HTMLButtonElement;
+}
+
+interface ChoiceInput {
+  readonly species: string;
+  readonly choice: Choice;
+  /** Noms du catalogue : ils ont déjà leur bouton et ne sont pas repris dans le champ. */
+  readonly known: readonly CatalogVariant[];
+  readonly element: HTMLInputElement;
+}
 
 export class LibraryPanel {
   readonly element: HTMLElement;
@@ -40,7 +63,10 @@ export class LibraryPanel {
     ariaLabel: 'Filtrer les arbres',
   });
   private readonly list = h('div', { className: 'library' });
-  private kindButtons: { kind: TreeKind; element: HTMLButtonElement }[] = [];
+  private choiceButtons: ChoiceButton[] = [];
+  private choiceInputs: ChoiceInput[] = [];
+  /** Champ en cours de saisie, à ne pas réécrire. */
+  private typingInput: HTMLInputElement | null = null;
   /** Catégories et espèces dépliées, pour les conserver quand la liste est reconstruite. */
   private readonly openSections = new Set<string>();
 
@@ -89,7 +115,8 @@ export class LibraryPanel {
 
   private renderList(): void {
     const query = normalize(this.filter.value);
-    this.kindButtons = [];
+    this.choiceButtons = [];
+    this.choiceInputs = [];
     const items = groupByCategory(this.catalog.value.species).flatMap(({ category, species }) => {
       const sections = species.flatMap((item) => this.createSpecies(item, query));
       if (sections.length === 0) return [];
@@ -106,23 +133,58 @@ export class LibraryPanel {
   }
 
   /** Renvoie une liste vide si ni l'espèce ni ses variétés ne correspondent au filtre. */
-  private createSpecies({ name, height, varieties }: CatalogSpecies, query: string): HTMLElement[] {
+  private createSpecies(species: CatalogSpecies, query: string): HTMLElement[] {
+    const { name, height, varieties, rootstocks } = species;
     const speciesMatches = normalize(name).includes(query);
     const visibleVarieties = varieties.filter(
       (variety) => speciesMatches || normalize(variety.name).includes(query),
     );
     if (!speciesMatches && visibleVarieties.length === 0) return [];
 
-    const chips = h(
+    const varietyChoices = h(
       'div',
-      { className: 'library__varieties' },
-      this.createKindButton({ species: name, variety: '' }, 'Sans variété'),
+      { className: 'library__choices' },
+      this.createChoiceButton(name, 'variety', '', 'Sans variété'),
       ...visibleVarieties.map((variety) =>
-        this.createKindButton({ species: name, variety: variety.name }, variety.name),
+        this.createChoiceButton(name, 'variety', variety.name, variety.name),
       ),
+      this.createChoiceInput(name, 'variety', varieties, 'Autre variété'),
+    );
+    const rootstockChoices = h(
+      'div',
+      { className: 'library__choices' },
+      h('span', { className: 'library__label' }, 'Porte-greffe'),
+      ...rootstocks.map((rootstock) =>
+        this.createChoiceButton(name, 'rootstock', rootstock.name, rootstock.name),
+      ),
+      this.createChoiceInput(name, 'rootstock', rootstocks, 'Autre porte-greffe'),
     );
     const size = `${formatMeters(height)} de haut`;
-    return [this.createSection(speciesKey(name), name, size, query, [chips])];
+    const section = this.createSection(speciesKey(name), name, size, query, [
+      varietyChoices,
+      rootstockChoices,
+    ]);
+    if (varieties.length === 0) this.armOnClick(section, name);
+    return [section];
+  }
+
+  /**
+   * Une espèce sans variété n'offre pas de choix : cliquer sur son nom la prépare
+   * directement. Un second clic abandonne le placement et replie l'espèce.
+   */
+  private armOnClick(section: HTMLDetailsElement, species: string): void {
+    section.querySelector('summary')!.addEventListener('click', (event) => {
+      if (this.session.value.armedKind?.species === species) {
+        this.session.patch({ armedKind: null });
+        return;
+      }
+      this.arm({ species, variety: '', rootstock: '' });
+      // Déjà dépliée (après un placement ou avec le filtre) : elle le reste.
+      if (section.open) {
+        event.preventDefault();
+        this.openSections.add(speciesKey(species));
+      }
+    });
   }
 
   /** Partie dépliable ; `key` l'identifie dans `openSections`. */
@@ -132,7 +194,7 @@ export class LibraryPanel {
     note: string,
     query: string,
     content: readonly HTMLElement[],
-  ): HTMLElement {
+  ): HTMLDetailsElement {
     const summary = h(
       'summary',
       {},
@@ -150,18 +212,59 @@ export class LibraryPanel {
     return details;
   }
 
-  private createKindButton(kind: TreeKind, label: string): HTMLButtonElement {
-    // Un second clic sur le même arbre arrête le placement.
-    const onclick = (): void =>
-      this.session.patch({ armedKind: this.isArmed(kind) ? null : kind, selectedTreeId: null });
+  private createChoiceButton(
+    species: string,
+    choice: Choice,
+    name: string,
+    label: string,
+  ): HTMLButtonElement {
+    const onclick = (): void => {
+      const isPressed = element.ariaPressed === 'true';
+      // Un second clic arrête le placement (variété) ou retire le porte-greffe.
+      if (isPressed && choice === 'variety') this.session.patch({ armedKind: null });
+      else this.choose(species, choice, isPressed ? '' : name);
+    };
     const element = h('button', { className: 'chip', onclick }, label);
-    this.kindButtons.push({ kind, element });
+    this.choiceButtons.push({ species, choice, name, element });
     return element;
   }
 
-  private isArmed({ species, variety }: TreeKind): boolean {
+  /** Champ pour un nom absent du catalogue, pris en compte pendant la saisie. */
+  private createChoiceInput(
+    species: string,
+    choice: Choice,
+    known: readonly CatalogVariant[],
+    label: string,
+  ): HTMLInputElement {
+    const element = h('input', {
+      type: 'text',
+      className: 'library__other',
+      placeholder: `${label}…`,
+      ariaLabel: `${label} (${species})`,
+      maxLength: MAX_NAME_LENGTH,
+    });
+    element.addEventListener('input', () => {
+      this.typingInput = element;
+      this.choose(species, choice, matchName(known, element.value));
+      this.typingInput = null;
+    });
+    element.addEventListener('keydown', ({ key }) => {
+      if (key === 'Escape') this.session.patch({ armedKind: null });
+    });
+    this.choiceInputs.push({ species, choice, known, element });
+    return element;
+  }
+
+  /** Change la variété ou le porte-greffe, en gardant l'autre si l'espèce est la même. */
+  private choose(species: string, choice: Choice, name: string): void {
     const { armedKind } = this.session.value;
-    return armedKind?.species === species && armedKind.variety === variety;
+    const current =
+      armedKind?.species === species ? armedKind : { species, variety: '', rootstock: '' };
+    this.arm({ ...current, [choice]: name });
+  }
+
+  private arm(armedKind: TreeKind): void {
+    this.session.patch({ armedKind, selectedTreeId: null });
   }
 
   private sync(): void {
@@ -170,15 +273,28 @@ export class LibraryPanel {
     this.statusChoice.hidden = step !== 3;
     this.legend.hidden = step !== 3;
     this.help.textContent = armedKind
-      ? `Cliquez sur la carte pour placer : ${fullTreeName(armedKind)}. Clic droit ou Échap pour annuler.`
+      ? `Cliquez sur la carte pour placer : ${this.describe(armedKind)}. Clic droit ou Échap pour annuler.`
       : 'Choisissez un arbre ci-dessous, puis cliquez sur la carte. Cliquez sur un arbre de la carte pour le modifier.';
     this.help.classList.toggle('help--active', armedKind !== null);
     for (const { status, element } of this.statusButtons) {
       element.ariaPressed = String(status === plannedStatus);
     }
-    for (const { kind, element } of this.kindButtons) {
-      element.ariaPressed = String(this.isArmed(kind));
+    for (const { species, choice, name, element } of this.choiceButtons) {
+      element.ariaPressed = String(armedKind?.species === species && armedKind[choice] === name);
     }
+    for (const { species, choice, known, element } of this.choiceInputs) {
+      if (element === this.typingInput) continue;
+      const chosen = armedKind?.species === species ? armedKind[choice] : '';
+      element.value = known.some(({ name }) => name === chosen) ? '' : chosen;
+    }
+  }
+
+  /** Par exemple « Pommier Golden sur M9 (hauteur 2,5 m, diamètre 2 m) ». */
+  private describe(kind: TreeKind): string {
+    const dimensions = findDimensions(this.catalog.value, kind);
+    if (!dimensions) return fullTreeName(kind);
+    const { height, diameter } = dimensions;
+    return `${fullTreeName(kind)} (hauteur ${formatMeters(height)}, diamètre ${formatMeters(diameter)})`;
   }
 }
 

@@ -8,12 +8,30 @@ import {
   parseCatalogJson,
   sameName,
 } from '../domain/catalog';
-import type { CatalogSpecies, CatalogVariety, Dimensions } from '../domain/types';
+import type { CatalogSpecies, CatalogVariant, Dimensions } from '../domain/types';
 import type { CatalogStore } from '../state/catalogStore';
 import { downloadFile, field, h } from './dom';
 import { icon } from './icons';
 
 const CATEGORY_LIST_ID = 'category-suggestions';
+
+/** Les variétés et les porte-greffes d'une espèce se modifient de la même façon. */
+type VariantList = 'varieties' | 'rootstocks';
+
+const VARIANT_LABELS = {
+  varieties: {
+    title: 'Variétés',
+    add: 'Nouvelle variété',
+    name: 'Nom de la variété',
+    help: "Nom, hauteur (H) et diamètre (D). Laissez une dimension vide pour reprendre celle de l'espèce.",
+  },
+  rootstocks: {
+    title: 'Porte-greffes',
+    add: 'Nouveau porte-greffe',
+    name: 'Nom du porte-greffe',
+    help: 'Les dimensions du porte-greffe choisi remplacent celles de la variété.',
+  },
+} as const;
 
 const NEW_SPECIES_DIMENSIONS: Dimensions = { height: 5, diameter: 5 };
 
@@ -114,7 +132,7 @@ export class CatalogEditor {
       );
       return;
     }
-    const { name, varieties } = this.current;
+    const { name } = this.current;
     this.details.replaceChildren(
       h(
         'div',
@@ -130,32 +148,35 @@ export class CatalogEditor {
         icon(Trash2),
         "Supprimer l'espèce",
       ),
-      h('h3', {}, 'Variétés'),
-      h(
-        'p',
-        { className: 'help' },
-        "Nom, hauteur (H) et diamètre (D). Laissez une dimension vide pour reprendre celle de l'espèce.",
-      ),
-      h(
-        'div',
-        { className: 'editor__varieties' },
-        ...varieties.map((variety, index) => this.createVarietyRow(variety, index)),
-      ),
-      createAddForm('Nouvelle variété', (value) => this.addVariety(value)),
+      ...this.createVariantSection('varieties'),
+      ...this.createVariantSection('rootstocks'),
     );
   }
 
-  private createVarietyRow(variety: CatalogVariety, index: number): HTMLElement {
-    const name = createNameInput(variety.name, (value) => this.renameVariety(index, value));
-    name.ariaLabel = 'Nom de la variété';
-    const ariaLabel = `Supprimer ${variety.name}`;
-    const onclick = (): void => this.removeVariety(index);
+  private createVariantSection(list: VariantList): HTMLElement[] {
+    const labels = VARIANT_LABELS[list];
+    const rows = this.current[list].map((variant, index) =>
+      this.createVariantRow(list, variant, index),
+    );
+    return [
+      h('h3', {}, labels.title),
+      h('p', { className: 'help' }, labels.help),
+      h('div', { className: 'editor__variants' }, ...rows),
+      createAddForm(labels.add, (name) => this.addVariant(list, name)),
+    ];
+  }
+
+  private createVariantRow(list: VariantList, variant: CatalogVariant, index: number): HTMLElement {
+    const name = createNameInput(variant.name, (value) => this.renameVariant(list, index, value));
+    name.ariaLabel = VARIANT_LABELS[list].name;
+    const ariaLabel = `Supprimer ${variant.name}`;
+    const onclick = (): void => this.removeVariant(list, index);
     return h(
       'div',
-      { className: 'editor__variety' },
+      { className: 'editor__variant' },
       name,
-      this.createVarietyDimension('height', index),
-      this.createVarietyDimension('diameter', index),
+      this.createVariantDimension(list, index, 'height'),
+      this.createVariantDimension(list, index, 'diameter'),
       h('button', { className: 'link link--danger', ariaLabel, onclick }, icon(Trash2), 'Supprimer'),
     );
   }
@@ -187,7 +208,7 @@ export class CatalogEditor {
       if (value !== null) {
         this.changeSpecies({ [kind]: value });
         this.details
-          .querySelectorAll<HTMLInputElement>(`.editor__variety [data-kind="${kind}"]`)
+          .querySelectorAll<HTMLInputElement>(`.editor__variant [data-kind="${kind}"]`)
           .forEach((element) => (element.placeholder = inheritedLabel(kind, value)));
       }
       input.value = String(this.current[kind]);
@@ -195,15 +216,19 @@ export class CatalogEditor {
     return input;
   }
 
-  private createVarietyDimension(kind: keyof Dimensions, index: number): HTMLInputElement {
-    const input = createDimensionInput(kind, this.current.varieties[index]![kind]);
+  private createVariantDimension(
+    list: VariantList,
+    index: number,
+    kind: keyof Dimensions,
+  ): HTMLInputElement {
+    const input = createDimensionInput(kind, this.current[list][index]![kind]);
     input.ariaLabel = kind === 'height' ? 'Hauteur (m)' : 'Diamètre (m)';
     input.placeholder = inheritedLabel(kind, this.current[kind]);
     input.dataset.kind = kind;
     input.addEventListener('change', () => {
       // Un champ vide rétablit la dimension de l'espèce.
       const value = normalizeDimension(kind, input.valueAsNumber) ?? undefined;
-      this.changeVariety(index, { [kind]: value });
+      this.changeVariant(list, index, { [kind]: value });
       input.value = value === undefined ? '' : String(value);
     });
     return input;
@@ -214,7 +239,7 @@ export class CatalogEditor {
 
   private addSpecies(name: string): boolean {
     if (isDuplicate(this.species, name)) return false;
-    const species = { name, category: '', ...NEW_SPECIES_DIMENSIONS, varieties: [] };
+    const species = { name, category: '', ...NEW_SPECIES_DIMENSIONS, varieties: [], rootstocks: [] };
     this.saveSpecies([...this.species, species]);
     this.selectedIndex = this.species.findIndex((species) => species.name === name);
     this.render();
@@ -235,28 +260,28 @@ export class CatalogEditor {
     this.render();
   }
 
-  private addVariety(name: string): boolean {
-    const { varieties } = this.current;
-    if (isDuplicate(varieties, name)) return false;
-    this.changeSpecies({ varieties: [...varieties, { name }] });
+  private addVariant(list: VariantList, name: string): boolean {
+    const variants = this.current[list];
+    if (isDuplicate(variants, name)) return false;
+    this.changeSpecies({ [list]: [...variants, { name }] });
     this.render();
     return true;
   }
 
-  private renameVariety(index: number, name: string): boolean {
-    if (isDuplicate(this.current.varieties, name, index)) return false;
-    this.changeVariety(index, { name });
+  private renameVariant(list: VariantList, index: number, name: string): boolean {
+    if (isDuplicate(this.current[list], name, index)) return false;
+    this.changeVariant(list, index, { name });
     return true;
   }
 
-  private removeVariety(index: number): void {
-    this.changeSpecies({ varieties: this.current.varieties.toSpliced(index, 1) });
+  private removeVariant(list: VariantList, index: number): void {
+    this.changeSpecies({ [list]: this.current[list].toSpliced(index, 1) });
     this.render();
   }
 
-  private changeVariety(index: number, changes: Partial<CatalogVariety>): void {
-    const { varieties } = this.current;
-    this.changeSpecies({ varieties: varieties.with(index, { ...varieties[index]!, ...changes }) });
+  private changeVariant(list: VariantList, index: number, changes: Partial<CatalogVariant>): void {
+    const variants = this.current[list];
+    this.changeSpecies({ [list]: variants.with(index, { ...variants[index]!, ...changes }) });
   }
 
   private changeSpecies(changes: Partial<CatalogSpecies>): void {
@@ -350,7 +375,7 @@ function createDimensionInput(kind: keyof Dimensions, value: number | undefined)
   });
 }
 
-/** Texte grisé d'une dimension de variété reprise de l'espèce, par exemple « H 5 ». */
+/** Texte grisé d'une dimension reprise de l'espèce, par exemple « H 5 ». */
 function inheritedLabel(kind: keyof Dimensions, value: number): string {
   return `${kind === 'height' ? 'H' : 'D'} ${value}`;
 }

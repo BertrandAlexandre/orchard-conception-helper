@@ -4,6 +4,7 @@ import { RATING_COLORS, RATING_LABELS, STATUS_LABELS } from '../domain/appearanc
 import {
   DIMENSION_LIMITS,
   findDimensions,
+  matchName,
   MAX_NAME_LENGTH,
   normalizeDimension,
 } from '../domain/catalog';
@@ -16,6 +17,7 @@ import type { SessionStore } from '../state/session';
 import { field, h } from './dom';
 import { formatMeters } from './format';
 import { icon } from './icons';
+import { NameSelect } from './nameSelect';
 
 const MAX_LISTED_NEIGHBORS = 5;
 
@@ -27,7 +29,12 @@ export class TreePanel {
   private readonly element: HTMLElement;
   private readonly title = h('h2');
   private readonly species = h('select');
-  private readonly variety = h('select');
+  private readonly variety = new NameSelect('Variété', 'Non précisée', (variety) =>
+    this.changeKind({ variety }),
+  );
+  private readonly rootstock = new NameSelect('Porte-greffe', 'Non précisé', (rootstock) =>
+    this.changeKind({ rootstock }),
+  );
   private readonly status = h('select');
   private readonly height = createDimensionInput('height');
   private readonly diameter = createDimensionInput('diameter');
@@ -70,7 +77,8 @@ export class TreePanel {
         'div',
         { className: 'fields' },
         field('Espèce', this.species),
-        field('Variété', this.variety),
+        field('Variété', this.variety.element),
+        field('Porte-greffe', this.rootstock.element),
         field('Hauteur (m)', this.height),
         field('Diamètre ramure (m)', this.diameter),
         field('Provenance', this.origin),
@@ -101,10 +109,7 @@ export class TreePanel {
 
   private listenToFields(): void {
     this.species.addEventListener('change', () =>
-      this.changeKind({ species: this.species.value, variety: '' }),
-    );
-    this.variety.addEventListener('change', () =>
-      this.changeKind({ species: this.species.value, variety: this.variety.value }),
+      this.changeKind({ species: this.species.value, variety: '', rootstock: '' }),
     );
     this.status.addEventListener('change', () =>
       this.change({ status: this.status.value as TreeStatus }),
@@ -122,12 +127,19 @@ export class TreePanel {
   }
 
   /**
-   * Change l'espèce ou la variété. Les dimensions suivent le catalogue, sauf si
-   * l'utilisateur les avait personnalisées.
+   * Change l'espèce, la variété ou le porte-greffe. Les dimensions suivent le
+   * catalogue, sauf si l'utilisateur les avait personnalisées.
    */
-  private changeKind(kind: TreeKind): void {
+  private changeKind(changes: Partial<TreeKind>): void {
     const tree = this.selectedTree;
     if (!tree) return;
+    const { species, variety, rootstock } = { ...tree, ...changes };
+    const known = this.catalog.value.species.find(({ name }) => name === species);
+    const kind: TreeKind = {
+      species,
+      variety: matchName(known?.varieties ?? [], variety),
+      rootstock: matchName(known?.rootstocks ?? [], rootstock),
+    };
     const previous = findDimensions(this.catalog.value, tree);
     const isCustomized =
       previous !== null && (previous.height !== tree.height || previous.diameter !== tree.diameter);
@@ -170,9 +182,10 @@ export class TreePanel {
 
     this.title.textContent = fullTreeName(tree);
     const { species } = this.catalog.value;
-    const varieties = species.find(({ name }) => name === tree.species)?.varieties ?? [];
+    const known = species.find(({ name }) => name === tree.species);
     setOptions(this.species, species.map(({ name }) => name), tree.species);
-    setOptions(this.variety, ['', ...varieties.map(({ name }) => name)], tree.variety);
+    this.variety.update(known?.varieties.map(({ name }) => name) ?? [], tree.variety);
+    this.rootstock.update(known?.rootstocks.map(({ name }) => name) ?? [], tree.rootstock);
     this.status.value = tree.status;
     this.height.value = String(tree.height);
     this.diameter.value = String(tree.diameter);
@@ -226,6 +239,6 @@ function createDimensionInput(kind: keyof Dimensions): HTMLInputElement {
 /** Remplit une liste ; la valeur actuelle y figure même si elle n'est plus au catalogue. */
 function setOptions(select: HTMLSelectElement, names: readonly string[], selected: string): void {
   const all = names.includes(selected) ? names : [...names, selected];
-  select.replaceChildren(...all.map((name) => h('option', { value: name }, name || 'Non précisée')));
+  select.replaceChildren(...all.map((name) => h('option', { value: name }, name)));
   select.value = selected;
 }

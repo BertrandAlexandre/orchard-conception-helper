@@ -24,10 +24,14 @@ export interface Dimensions {
   readonly diameter: number;
 }
 
-/** Espèce et variété ; `variety` est vide si elle n'est pas précisée. */
+/**
+ * Espèce, variété et porte-greffe. Les deux derniers sont vides s'ils ne sont pas
+ * précisés, et peuvent être des noms saisis par l'utilisateur, absents du catalogue.
+ */
 export interface TreeKind {
   readonly species: string;
   readonly variety: string;
+  readonly rootstock: string;
 }
 
 /** Arbre placé sur la carte. */
@@ -49,8 +53,11 @@ export interface Orchard {
   readonly trees: readonly Tree[];
 }
 
-/** Variété du catalogue ; ses dimensions remplacent celles de l'espèce si elles existent. */
-export interface CatalogVariety extends Partial<Dimensions> {
+/**
+ * Variété ou porte-greffe du catalogue ; ses dimensions remplacent celles de
+ * l'espèce si elles existent.
+ */
+export interface CatalogVariant extends Partial<Dimensions> {
   readonly name: string;
 }
 
@@ -58,7 +65,8 @@ export interface CatalogSpecies extends Dimensions {
   readonly name: string;
   /** Par exemple « Arbres fruitiers » ; vide si l'espèce n'est pas classée. */
   readonly category: string;
-  readonly varieties: readonly CatalogVariety[];
+  readonly varieties: readonly CatalogVariant[];
+  readonly rootstocks: readonly CatalogVariant[];
 }
 
 export interface Catalog {

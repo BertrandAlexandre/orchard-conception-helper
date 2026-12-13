@@ -10,6 +10,7 @@ export function treeAt(east: number, north: number, data: Partial<Omit<Tree, 'id
   return createTree({
     species: 'Pommier',
     variety: '',
+    rootstock: '',
     height: 5,
     diameter: 4,
     status: 'future',

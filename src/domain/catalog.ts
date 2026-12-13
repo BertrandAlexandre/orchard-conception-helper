@@ -1,5 +1,5 @@
 /** Lecture, validation et recherche dans un catalogue d'arbres. */
-import type { Catalog, CatalogSpecies, CatalogVariety, Dimensions, TreeKind } from './types';
+import type { Catalog, CatalogSpecies, CatalogVariant, Dimensions, TreeKind } from './types';
 
 export const DIMENSION_LIMITS = {
   height: { min: 0.1, max: 60 },
@@ -20,14 +20,28 @@ export function sameName(a: string, b: string): boolean {
   return a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr');
 }
 
-/** Dimensions d'un arbre du catalogue, ou `null` si l'espèce n'y est pas. */
+/** Nettoie un nom saisi et reprend l'écriture du catalogue s'il y figure (« golden » → « Golden »). */
+export function matchName(items: readonly { name: string }[], typed: string): string {
+  return items.find(({ name }) => sameName(name, typed))?.name ?? cleanName(typed);
+}
+
+/**
+ * Dimensions d'un arbre, ou `null` si l'espèce n'est pas au catalogue :
+ * - variété ou porte-greffe saisi hors catalogue : celles de l'espèce ;
+ * - sinon celles du porte-greffe s'il est précisé, à défaut celles de la variété.
+ *
+ * Une dimension non renseignée est toujours reprise de l'espèce.
+ */
 export function findDimensions(catalog: Catalog, kind: TreeKind): Dimensions | null {
   const species = catalog.species.find(({ name }) => name === kind.species);
   if (!species) return null;
   const variety = species.varieties.find(({ name }) => name === kind.variety);
+  const rootstock = species.rootstocks.find(({ name }) => name === kind.rootstock);
+  const hasUnknownName = (kind.variety && !variety) || (kind.rootstock && !rootstock);
+  const source = hasUnknownName ? species : (rootstock ?? variety ?? species);
   return {
-    height: variety?.height ?? species.height,
-    diameter: variety?.diameter ?? species.diameter,
+    height: source.height ?? species.height,
+    diameter: source.diameter ?? species.diameter,
   };
 }
 
@@ -102,24 +116,33 @@ export function validateCatalog(data: unknown): Catalog {
 function validateSpecies(data: unknown, index: number): CatalogSpecies {
   const name = readName(data, `l'espèce n° ${index + 1}`);
   const record = convertRadius(data as Record<string, unknown>);
-  const varieties = record.varieties ?? [];
-  if (!Array.isArray(varieties)) {
-    throw new Error(`Catalogue invalide : les variétés de « ${name} » doivent être une liste.`);
-  }
-  const result: CatalogSpecies = {
+  return {
     name,
     // Absente des catalogues créés avant l'ajout des catégories.
     category: typeof record.category === 'string' ? cleanName(record.category) : '',
     height: readDimension(record, 'height', name),
     diameter: readDimension(record, 'diameter', name),
-    varieties: varieties.map((variety, i) => validateVariety(variety, i, name)),
+    varieties: validateVariants(record.varieties, 'variétés', name),
+    // Absents des catalogues créés avant l'ajout des porte-greffes.
+    rootstocks: validateVariants(record.rootstocks, 'porte-greffes', name),
   };
-  assertUniqueNames(result.varieties, `« ${name} »`);
-  return result;
 }
 
-function validateVariety(data: unknown, index: number, species: string): CatalogVariety {
-  const name = readName(data, `la variété n° ${index + 1} de « ${species} »`);
+/** Lit les variétés ou les porte-greffes d'une espèce ; la liste est facultative. */
+function validateVariants(data: unknown, label: string, species: string): CatalogVariant[] {
+  const items = data ?? [];
+  if (!Array.isArray(items)) {
+    throw new Error(`Catalogue invalide : les ${label} de « ${species} » doivent être une liste.`);
+  }
+  const variants = items.map((item, index) =>
+    validateVariant(item, `l'élément n° ${index + 1} des ${label} de « ${species} »`),
+  );
+  assertUniqueNames(variants, `les ${label} de « ${species} »`);
+  return variants;
+}
+
+function validateVariant(data: unknown, label: string): CatalogVariant {
+  const name = readName(data, label);
   const record = convertRadius(data as Record<string, unknown>);
   return {
     name,

@@ -3,13 +3,13 @@
  *
  * Format (tous les nombres sont des varints) :
  *   1. octet d'en-tête : version × 2 + 1 si la suite est compressée ;
- *   2. table des textes (espèces, variétés, provenances), chacun écrit une seule fois ;
+ *   2. table des textes (espèces, variétés, porte-greffes, provenances), chacun écrit une seule fois ;
  *   3. contours de la zone ;
  *   4. arbres.
  *
  * Pour gagner de la place, chaque position est écrite comme un écart avec la
- * précédente, et un arbre identique au précédent (espèce, variété, dimensions)
- * n'écrit que sa position.
+ * précédente, et un arbre identique au précédent (espèce, variété, porte-greffe,
+ * dimensions) n'écrit que sa position.
  *
  * Les noms sont inclus dans le texte : un lien reste lisible même si le
  * destinataire n'a pas le même catalogue.
@@ -18,12 +18,25 @@ import { deflateSync, inflateSync } from 'fflate';
 import { normalizeDimension } from '../domain/catalog';
 import { POSITION_SCALE } from '../domain/geo';
 import { createTree, EMPTY_ORCHARD } from '../domain/orchard';
-import type { Orchard, Position, Ring, Tree, TreeStatus } from '../domain/types';
+import type {
+  Dimensions,
+  Orchard,
+  Position,
+  Ring,
+  Tree,
+  TreeKind,
+  TreeStatus,
+} from '../domain/types';
 import { ByteReader, ByteWriter, fromBase64Url, toBase64Url } from './binary';
 import { COMPRESSION_DICTIONARY } from './compressionDictionary';
 
-/** La version 1 enregistrait le rayon des ramures, la version 2 leur diamètre. */
-const FORMAT_VERSION = 2;
+/**
+ * Versions du format, toutes lisibles :
+ * 1. rayon des ramures ;
+ * 2. diamètre à la place du rayon ;
+ * 3. ajout du porte-greffe.
+ */
+const FORMAT_VERSION = 3;
 const RADIUS_FORMAT_VERSION = 1;
 
 /** L'ordre fait partie du format : ne pas le modifier. */
@@ -34,6 +47,8 @@ const FLAG_LOCKED = 4;
 const FLAG_SAME_AS_PREVIOUS = 8;
 const FLAG_HAS_YEAR = 16;
 const FLAG_HAS_ORIGIN = 32;
+/** Absent si l'arbre est identique au précédent, dont il reprend alors le porte-greffe. */
+const FLAG_HAS_ROOTSTOCK = 64;
 
 /** Les années proches de celle-ci tiennent sur un octet. */
 const REFERENCE_YEAR = 2010;
@@ -59,7 +74,7 @@ export function decodeOrchard(text: string): Orchard {
   const bytes = fromBase64Url(text);
   const header = bytes[0] ?? 0;
   const version = Math.floor(header / 2);
-  if (version !== FORMAT_VERSION && version !== RADIUS_FORMAT_VERSION) {
+  if (version < RADIUS_FORMAT_VERSION || version > FORMAT_VERSION) {
     throw new Error('Version de lien inconnue');
   }
 
@@ -75,7 +90,9 @@ function writeBody({ zone, trees }: Orchard): Uint8Array {
   const writer = new ByteWriter();
   const positions = new PositionWriter(writer);
 
-  const texts = [...new Set(trees.flatMap((tree) => [tree.species, tree.variety, tree.origin]))];
+  const texts = [
+    ...new Set(trees.flatMap((tree) => [tree.species, tree.variety, tree.rootstock, tree.origin])),
+  ];
   writer.unsigned(texts.length);
   texts.forEach((text) => writer.text(text));
 
@@ -94,12 +111,14 @@ function writeBody({ zone, trees }: Orchard): Uint8Array {
         (tree.locked ? FLAG_LOCKED : 0) +
         (sameAsPrevious ? FLAG_SAME_AS_PREVIOUS : 0) +
         (tree.plantingYear !== null ? FLAG_HAS_YEAR : 0) +
-        (tree.origin ? FLAG_HAS_ORIGIN : 0),
+        (tree.origin ? FLAG_HAS_ORIGIN : 0) +
+        (tree.rootstock && !sameAsPrevious ? FLAG_HAS_ROOTSTOCK : 0),
     );
     positions.write(tree.position);
     if (!sameAsPrevious) {
       writer.unsigned(texts.indexOf(tree.species));
       writer.unsigned(texts.indexOf(tree.variety));
+      if (tree.rootstock) writer.unsigned(texts.indexOf(tree.rootstock));
       // Dimensions en décimètres.
       writer.unsigned(Math.round(tree.height * 10));
       writer.unsigned(Math.round(tree.diameter * 10));
@@ -138,15 +157,16 @@ function readBody(bytes: Uint8Array, version: number): Orchard {
     if (!status) throw new Error('Statut inconnu');
     const position = positions.read();
 
-    let kind: Pick<Tree, 'species' | 'variety' | 'height' | 'diameter'>;
+    let kind: TreeKind & Dimensions;
     if (flags & FLAG_SAME_AS_PREVIOUS) {
       if (!previous) throw new Error('Arbre de référence absent');
-      const { species, variety, height, diameter } = previous;
-      kind = { species, variety, height, diameter };
+      const { species, variety, rootstock, height, diameter } = previous;
+      kind = { species, variety, rootstock, height, diameter };
     } else {
       kind = {
         species: readText(),
         variety: readText(),
+        rootstock: flags & FLAG_HAS_ROOTSTOCK ? readText() : '',
         height: normalizeDimension('height', reader.unsigned() / 10)!,
         diameter: normalizeDimension('diameter', (reader.unsigned() * crownFactor) / 10)!,
       };
@@ -172,6 +192,7 @@ function hasSameKind(a: Tree, b: Tree): boolean {
   return (
     a.species === b.species &&
     a.variety === b.variety &&
+    a.rootstock === b.rootstock &&
     a.height === b.height &&
     a.diameter === b.diameter
   );

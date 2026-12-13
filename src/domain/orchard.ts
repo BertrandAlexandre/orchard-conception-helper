@@ -1,6 +1,6 @@
 /** Création et modification d'un verger. Toutes les fonctions renvoient un nouvel objet. */
 import { snapPosition } from './geo';
-import type { Orchard, Position, Ring, Tree } from './types';
+import type { Orchard, Position, Ring, Tree, TreeKind } from './types';
 
 export const EMPTY_ORCHARD: Orchard = { zone: [], trees: [] };
 
@@ -60,13 +60,13 @@ export function removeRing(orchard: Orchard, index: number): Orchard {
   return { ...orchard, zone: orchard.zone.filter((_, i) => i !== index) };
 }
 
-/** Informations complémentaires renseignées : variété, puis provenance et année. */
-export function treeDetails({ variety, origin, plantingYear }: Tree): string[] {
+/** Informations complémentaires renseignées : variété, porte-greffe, puis provenance et année. */
+export function treeDetails({ variety, rootstock, origin, plantingYear }: Tree): string[] {
   const provenance = [origin, plantingYear].filter(Boolean).join(', ');
-  return [variety, provenance].filter(Boolean);
+  return [variety, rootstock && `sur ${rootstock}`, provenance].filter(Boolean);
 }
 
-/** Nom complet, par exemple « Pommier Reinette grise ». */
-export function fullTreeName({ species, variety }: Pick<Tree, 'species' | 'variety'>): string {
-  return variety ? `${species} ${variety}` : species;
+/** Nom complet, par exemple « Pommier Reinette grise sur M9 ». */
+export function fullTreeName({ species, variety, rootstock }: TreeKind): string {
+  return [species, variety, rootstock && `sur ${rootstock}`].filter(Boolean).join(' ');
 }
