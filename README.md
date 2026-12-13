@@ -29,7 +29,7 @@ Le dossier `dist/` ne contient que des fichiers statiques : il peut être publi�
 
 ## Utilisation
 
-1. **Zone** : cherchez votre commune, zoomez et cliquez sur vos parcelles cadastrales, ou dessinez le contour. L'outil « Modifier » permet de déplacer, d'ajouter ou de supprimer (clic droit) des points. L'outil « Déplacer » fait glisser toute la zone, utile quand le cadastre est décalé par rapport à la photo ; les arbres restent en place.
+1. **Zone** : cherchez votre commune, zoomez et cliquez sur vos parcelles cadastrales, ou dessinez le contour. L'outil « Modifier » permet de déplacer, d'ajouter ou de supprimer (clic droit) des points. L'outil « Déplacer » fait glisser toute la zone, utile quand le cadastre est décalé par rapport à la photo ; les arbres restent en place. En passant à l'étape suivante, les contours adjacents sont fusionnés.
 2. **État actuel** : placez les arbres déjà en place, « À conserver » ou « Supprimable ». Ils sont en bleu et ne sont pas évalués ; les supprimables ont un contour en pointillés.
 3. **Conception** : placez les arbres à planter. Leur couleur dépend de l'espacement avec tous les autres.
 

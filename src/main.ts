@@ -2,6 +2,7 @@
 import 'leaflet/dist/leaflet.css';
 import './styles/main.css';
 import { addRings } from './domain/orchard';
+import { mergeAdjacentRings } from './domain/zoneMerge';
 import { t, translatePage } from './i18n';
 import { MapController } from './map/mapController';
 import { MapView } from './map/mapView';
@@ -10,7 +11,7 @@ import { ZoneDrawing, ZoneLayer } from './map/zoneLayer';
 import { onUrlChange, readOrchardFromUrl, writeOrchardToUrl } from './persistence/urlStorage';
 import { CatalogStore } from './state/catalogStore';
 import { OrchardStore } from './state/orchardStore';
-import { SessionStore, suggestStep } from './state/session';
+import { SessionStore, suggestStep, type Step } from './state/session';
 import { CatalogEditor } from './ui/catalogEditor';
 import { getRequired } from './ui/dom';
 import { createHelpDialog } from './ui/helpDialog';
@@ -55,12 +56,18 @@ const mapController = new MapController(map, orchard, session, catalog, drawing)
 
 // --- Interface ---------------------------------------------------------------
 
-const zonePanel = new ZonePanel(orchard, session, drawing, createSearchBox(mapView));
+/** Change d'étape à la demande de l'utilisateur ; quitter l'étape 1 fusionne les contours adjacents. */
+function goToStep(step: Step): void {
+  if (session.value.step === 1 && step !== 1) orchard.update(mergeAdjacentRings);
+  session.goToStep(step);
+}
+
+const zonePanel = new ZonePanel(orchard, session, drawing, createSearchBox(mapView), () => goToStep(2));
 const libraryPanel = new LibraryPanel(catalog, session);
 const catalogEditor = new CatalogEditor(catalog);
 getRequired('step-panel').append(zonePanel.element, libraryPanel.element);
 new TreePanel(getRequired('tree-panel'), orchard, session, catalog);
-createStepNavigation(getRequired('steps'), session);
+createStepNavigation(getRequired('steps'), session, goToStep);
 const openHelp = createHelpDialog();
 const withAlt = createToolbar(
   getRequired('toolbar'),

@@ -9,12 +9,16 @@ const STEPS: readonly { step: Step; label: string }[] = [
   { step: 3, label: t('steps.design') },
 ];
 
-export function createStepNavigation(container: HTMLElement, session: SessionStore): void {
+export function createStepNavigation(
+  container: HTMLElement,
+  session: SessionStore,
+  goToStep: (step: Step) => void,
+): void {
   const buttons = STEPS.map(({ step, label }) => ({
     step,
     element: h(
       'button',
-      { className: 'steps__item', onclick: () => session.goToStep(step) },
+      { className: 'steps__item', onclick: () => goToStep(step) },
       h('span', { className: 'steps__number' }, String(step)),
       label,
     ),

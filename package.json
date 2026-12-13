@@ -17,7 +17,8 @@
   "dependencies": {
     "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
-    "lucide": "^1.91.0"
+    "lucide": "^1.91.0",
+    "polyclip-ts": "^0.16.8"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.23",

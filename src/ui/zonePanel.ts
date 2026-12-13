@@ -49,6 +49,7 @@ export class ZonePanel {
     private readonly session: SessionStore,
     drawing: ZoneDrawing,
     searchBox: HTMLElement,
+    onContinue: () => void,
   ) {
     this.toolButtons = TOOLS.map(({ tool, node, label }) => ({
       tool,
@@ -71,7 +72,7 @@ export class ZonePanel {
       this.list,
       h(
         'button',
-        { className: 'button button--primary', onclick: () => session.goToStep(2) },
+        { className: 'button button--primary', onclick: onContinue },
         t('zone.continue'),
         icon(ArrowRight),
       ),
