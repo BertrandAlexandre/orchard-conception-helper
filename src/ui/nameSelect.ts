@@ -1,5 +1,6 @@
 /** Liste de noms dont la dernière option, « Autre… », permet d'en saisir un nouveau. */
 import { MAX_NAME_LENGTH } from '../domain/catalog';
+import { t } from '../i18n';
 import { h } from './dom';
 
 export class NameSelect {
@@ -19,8 +20,8 @@ export class NameSelect {
     private readonly onChange: (name: string) => void,
   ) {
     this.select.ariaLabel = label;
-    this.input.ariaLabel = `${label} hors catalogue`;
-    this.input.placeholder = 'Saisir un nom';
+    this.input.ariaLabel = t('tree.otherLabel', { label });
+    this.input.placeholder = t('tree.otherPlaceholder');
     this.element = h('div', { className: 'name-select' }, this.select, this.input);
 
     this.select.addEventListener('change', () => {
@@ -42,7 +43,7 @@ export class NameSelect {
     const all = known.includes(selected) ? known : [...known, selected];
     this.select.replaceChildren(
       ...all.map((value) => h('option', { value }, value || this.emptyLabel)),
-      h('option', {}, 'Autre…'),
+      h('option', {}, t('tree.other')),
     );
     this.showSelect();
   }

@@ -1,7 +1,8 @@
 /** Catalogue de l'utilisateur, enregistré dans un cookie à chaque modification. */
-import defaultCatalogData from '../data/default-catalog.json';
-import { addMissingCategories, validateCatalog } from '../domain/catalog';
+import { createDefaultCatalog } from '../data/defaultCatalog';
+import { addMissingCategories } from '../domain/catalog';
 import type { Catalog } from '../domain/types';
+import { LANGUAGE } from '../i18n';
 import {
   clearCatalogCookie,
   loadCatalogCookie,
@@ -9,7 +10,7 @@ import {
 } from '../persistence/catalogCookie';
 import { Observable } from './observable';
 
-const DEFAULT_CATALOG = validateCatalog(defaultCatalogData);
+const DEFAULT_CATALOG = createDefaultCatalog(LANGUAGE);
 
 export class CatalogStore extends Observable<Catalog> {
   /** @param onSaveError appelé si le catalogue n'a pas pu être enregistré. */

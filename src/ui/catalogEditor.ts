@@ -19,8 +19,10 @@ import {
   normalizeDimension,
   parseCatalogJson,
   sameName,
+  sortByName,
 } from '../domain/catalog';
 import type { CatalogSpecies, CatalogVariant, Dimensions, VariantList } from '../domain/types';
+import { t } from '../i18n';
 import type { CatalogStore } from '../state/catalogStore';
 import { downloadFile, field, h } from './dom';
 import { icon } from './icons';
@@ -30,16 +32,16 @@ const CATEGORY_LIST_ID = 'category-suggestions';
 /** Les variétés et les porte-greffes d'une espèce se modifient de la même façon. */
 const VARIANT_LABELS = {
   varieties: {
-    title: 'Variétés',
-    add: 'Nouvelle variété',
-    name: 'Nom de la variété',
-    help: "Les dimensions laissées vides sont celles de l'espèce. Placez les variétés les plus populaires en haut : les 5 premières sont proposées d'abord.",
+    title: t('catalog.varieties'),
+    add: t('catalog.newVariety'),
+    name: t('catalog.varietyName'),
+    help: t('catalog.varietiesHelp'),
   },
   rootstocks: {
-    title: 'Porte-greffes',
-    add: 'Nouveau porte-greffe',
-    name: 'Nom du porte-greffe',
-    help: "Leur hauteur (H) et leur diamètre (D) remplacent ceux de la variété ; laissés vides, ce sont ceux de l'espèce. Placez les plus populaires en haut : les 5 premiers sont proposés d'abord.",
+    title: t('catalog.rootstocks'),
+    add: t('catalog.newRootstock'),
+    name: t('catalog.rootstockName'),
+    help: t('catalog.rootstocksHelp'),
   },
 } as const;
 
@@ -63,19 +65,19 @@ export class CatalogEditor {
 
     this.dialog = h(
       'dialog',
-      { className: 'editor', ariaLabel: 'Catalogue' },
+      { className: 'editor', ariaLabel: t('catalog.title') },
       h(
         'header',
         { className: 'panel__header' },
-        h('h2', {}, 'Catalogue'),
-        h('button', { className: 'link', onclick: () => this.dialog.close() }, icon(X), 'Fermer'),
+        h('h2', {}, t('catalog.title')),
+        h('button', { className: 'link', onclick: () => this.dialog.close() }, icon(X), t('common.close')),
       ),
       h(
         'div',
         { className: 'editor__actions' },
-        action(Upload, 'Importer un JSON', () => this.importFile()),
-        action(Download, 'Exporter en JSON', () => this.exportFile()),
-        action(RotateCcw, 'Catalogue par défaut', () => this.reset()),
+        action(Upload, t('catalog.import'), () => this.importFile()),
+        action(Download, t('catalog.export'), () => this.exportFile()),
+        action(RotateCcw, t('catalog.reset'), () => this.reset()),
       ),
       h(
         'div',
@@ -84,7 +86,7 @@ export class CatalogEditor {
           'div',
           { className: 'editor__column' },
           this.speciesList,
-          createAddForm('Nouvelle espèce', (name) => this.addSpecies(name)),
+          createAddForm(t('catalog.newSpecies'), (name) => this.addSpecies(name)),
         ),
         this.details,
       ),
@@ -142,7 +144,7 @@ export class CatalogEditor {
   private renderDetails(): void {
     if (this.species.length === 0) {
       this.details.replaceChildren(
-        h('p', { className: 'muted' }, 'Le catalogue est vide. Ajoutez une espèce.'),
+        h('p', { className: 'muted' }, t('catalog.empty')),
       );
       return;
     }
@@ -151,16 +153,16 @@ export class CatalogEditor {
       h(
         'div',
         { className: 'fields' },
-        field('Espèce', createNameInput(name, (value) => this.renameSpecies(value))),
-        field('Catégorie', this.createCategoryInput()),
-        field('Hauteur (m)', this.createSpeciesDimension('height')),
-        field('Diamètre (m)', this.createSpeciesDimension('diameter')),
+        field(t('common.species'), createNameInput(name, (value) => this.renameSpecies(value))),
+        field(t('catalog.category'), this.createCategoryInput()),
+        field(t('common.height'), this.createSpeciesDimension('height')),
+        field(t('common.diameter'), this.createSpeciesDimension('diameter')),
       ),
       h(
         'button',
         { className: 'link link--danger', onclick: () => this.removeSpecies() },
         icon(Trash2),
-        "Supprimer l'espèce",
+        t('catalog.removeSpecies'),
       ),
       this.createVariantSection('rootstocks'),
       this.createVariantSection('varieties'),
@@ -204,11 +206,11 @@ export class CatalogEditor {
       disabled = false,
       className = 'icon-button',
     ): HTMLButtonElement => {
-      const ariaLabel = `${title} : ${variant.name}`;
+      const ariaLabel = title + t('common.colon') + variant.name;
       return h('button', { className, title, ariaLabel, disabled, onclick }, icon(node));
     };
     const isLast = index === this.current[list].length - 1;
-    const grip = h('span', { className: 'editor__grip', title: 'Glisser pour ranger' }, icon(GripVertical));
+    const grip = h('span', { className: 'editor__grip', title: t('catalog.drag') }, icon(GripVertical));
     const row = h(
       'div',
       { className: 'editor__variant' },
@@ -216,11 +218,11 @@ export class CatalogEditor {
       name,
       this.createVariantDimension(list, index, 'height'),
       this.createVariantDimension(list, index, 'diameter'),
-      action(ChevronUp, 'Monter', () => this.moveVariant(list, index, index - 1), index === 0),
-      action(ChevronDown, 'Descendre', () => this.moveVariant(list, index, index + 1), isLast),
+      action(ChevronUp, t('catalog.moveUp'), () => this.moveVariant(list, index, index - 1), index === 0),
+      action(ChevronDown, t('catalog.moveDown'), () => this.moveVariant(list, index, index + 1), isLast),
       action(
         Trash2,
-        'Supprimer',
+        t('common.remove'),
         () => this.removeVariant(list, index),
         false,
         'icon-button icon-button--danger',
@@ -269,7 +271,7 @@ export class CatalogEditor {
       type: 'text',
       value: this.current.category,
       maxLength: MAX_NAME_LENGTH,
-      placeholder: 'Sans catégorie',
+      placeholder: t('library.noCategory'),
     });
     input.setAttribute('list', CATEGORY_LIST_ID);
     input.addEventListener('change', () => {
@@ -305,7 +307,7 @@ export class CatalogEditor {
     kind: keyof Dimensions,
   ): HTMLInputElement {
     const input = createDimensionInput(kind, this.current[list][index]![kind]);
-    input.ariaLabel = kind === 'height' ? 'Hauteur (m)' : 'Diamètre (m)';
+    input.ariaLabel = kind === 'height' ? t('common.height') : t('common.diameter');
     input.placeholder = inheritedLabel(kind, this.current[kind]);
     input.dataset.kind = kind;
     input.addEventListener('change', () => {
@@ -390,7 +392,7 @@ export class CatalogEditor {
   private saveSpecies(species: readonly CatalogSpecies[]): void {
     this.catalog.save({
       ...this.catalog.value,
-      species: species.toSorted((a, b) => a.name.localeCompare(b.name, 'fr')),
+      species: sortByName(species),
     });
   }
 
@@ -413,17 +415,17 @@ export class CatalogEditor {
       this.render();
     } catch (error) {
       // `alert` plutôt qu'une notification, qui serait cachée derrière la fenêtre.
-      alert(error instanceof Error ? error.message : "L'import a échoué.");
+      alert(error instanceof Error ? error.message : t('catalog.importFailed'));
     }
   }
 
   private exportFile(): void {
     const json = JSON.stringify(this.catalog.value, null, 2);
-    downloadFile(new Blob([json], { type: 'application/json' }), 'catalogue-verger.json');
+    downloadFile(new Blob([json], { type: 'application/json' }), t('catalog.fileName'));
   }
 
   private reset(): void {
-    const question = 'Revenir au catalogue par défaut ? Vos modifications seront perdues.';
+    const question = t('catalog.resetConfirm');
     if (!confirm(question)) return;
     this.catalog.reset();
     this.selectedIndex = 0;
@@ -440,7 +442,7 @@ function createAddForm(placeholder: string, add: (name: string) => boolean): HTM
     required: true,
     maxLength: MAX_NAME_LENGTH,
   });
-  const button = h('button', { className: 'button' }, icon(Plus), 'Ajouter');
+  const button = h('button', { className: 'button' }, icon(Plus), t('common.add'));
   const form = h('form', { className: 'editor__add' }, input, button);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -475,12 +477,14 @@ function createDimensionInput(kind: keyof Dimensions, value: number | undefined)
 
 /** Texte grisé d'une dimension reprise de l'espèce, par exemple « H 5 ». */
 function inheritedLabel(kind: keyof Dimensions, value: number): string {
-  return `${kind === 'height' ? 'H' : 'D'} ${value}`;
+  return kind === 'height'
+    ? t('catalog.inheritedHeight', { value })
+    : t('catalog.inheritedDiameter', { value });
 }
 
 /** Indique si un nom est déjà pris, et prévient alors l'utilisateur. */
 function isDuplicate(items: readonly { name: string }[], name: string, ignoredIndex = -1): boolean {
   const exists = items.some((item, index) => index !== ignoredIndex && sameName(item.name, name));
-  if (exists) alert(`« ${name} » existe déjà.`);
+  if (exists) alert(t('catalog.duplicate', { name }));
   return exists;
 }

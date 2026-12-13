@@ -1,4 +1,5 @@
 /** Apparence des arbres, commune à la carte, à la légende et à l'export PNG. */
+import { t } from '../i18n';
 import type { SpacingRating } from './spacing';
 import type { Tree, TreeStatus } from './types';
 
@@ -14,15 +15,15 @@ export const KEPT_COLOR = '#4f7fd1';
 export const ZONE_COLOR = '#ffd23f';
 
 export const RATING_LABELS: Record<SpacingRating, string> = {
-  tooClose: 'Trop proche ou trop ombragé',
-  good: 'Bon espacement',
-  wide: 'Espacement large',
+  tooClose: t('rating.tooClose'),
+  good: t('rating.good'),
+  wide: t('rating.wide'),
 };
 
 export const STATUS_LABELS: Record<TreeStatus, string> = {
-  kept: 'En place, à conserver',
-  removable: 'En place, supprimable',
-  future: 'À planter',
+  kept: t('status.kept'),
+  removable: t('status.removable'),
+  future: t('status.future'),
 };
 
 export interface TreeAppearance {

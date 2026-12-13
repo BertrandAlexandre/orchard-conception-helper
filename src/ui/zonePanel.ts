@@ -2,6 +2,7 @@
 import { ArrowRight, Check, LandPlot, Move, PencilLine, Spline, Trash2, type IconNode } from 'lucide';
 import { ringArea } from '../domain/geo';
 import { removeRing } from '../domain/orchard';
+import { t } from '../i18n';
 import type { ZoneDrawing } from '../map/zoneLayer';
 import type { OrchardStore } from '../state/orchardStore';
 import type { SessionStore, ZoneTool } from '../state/session';
@@ -13,26 +14,26 @@ const TOOLS: readonly { tool: ZoneTool; node: IconNode; label: string; help: str
   {
     tool: 'parcel',
     node: LandPlot,
-    label: 'Cadastre',
-    help: "Zoomez, puis cliquez sur une parcelle pour l'ajouter. Vous pouvez en ajouter plusieurs.",
+    label: t('zone.parcel'),
+    help: t('zone.parcelHelp'),
   },
   {
     tool: 'draw',
     node: PencilLine,
-    label: 'Dessiner',
-    help: 'Cliquez pour poser chaque point. Cliquez sur le premier point pour fermer le contour.',
+    label: t('zone.draw'),
+    help: t('zone.drawHelp'),
   },
   {
     tool: 'edit',
     node: Spline,
-    label: 'Modifier',
-    help: "Faites glisser un point blanc pour le déplacer, ou un point jaune pour en ajouter un. Clic droit sur un point blanc pour le supprimer.",
+    label: t('zone.edit'),
+    help: t('zone.editHelp'),
   },
   {
     tool: 'move',
     node: Move,
-    label: 'Déplacer',
-    help: 'Faites glisser la zone pour la déplacer en entier, par exemple si le cadastre est décalé par rapport à la photo. Les arbres ne bougent pas.',
+    label: t('zone.move'),
+    help: t('zone.moveHelp'),
   },
 ];
 
@@ -57,12 +58,12 @@ export class ZonePanel {
       'button',
       { className: 'button button--primary', hidden: true, onclick: () => drawing.finish() },
       icon(Check),
-      'Fermer le contour',
+      t('zone.finish'),
     );
     this.element = h(
       'section',
       { className: 'panel' },
-      h('h2', {}, 'Définir la zone'),
+      h('h2', {}, t('zone.title')),
       searchBox,
       h('div', { className: 'segmented segmented--grid' }, ...this.toolButtons.map(({ element }) => element)),
       this.help,
@@ -71,7 +72,7 @@ export class ZonePanel {
       h(
         'button',
         { className: 'button button--primary', onclick: () => session.goToStep(2) },
-        "Continuer vers l'état actuel",
+        t('zone.continue'),
         icon(ArrowRight),
       ),
     );
@@ -98,18 +99,18 @@ export class ZonePanel {
     const areas = this.orchard.value.zone.map(ringArea);
     const items = areas.map((area, index) => {
       const onclick = (): void => this.orchard.update((orchard) => removeRing(orchard, index));
-      const ariaLabel = `Retirer le contour ${index + 1}`;
+      const ariaLabel = t('zone.removeOutline', { number: index + 1 });
       return h(
         'li',
         {},
-        h('span', {}, `Contour ${index + 1}`),
+        h('span', {}, t('zone.outline', { number: index + 1 })),
         h('span', { className: 'muted' }, formatArea(area)),
-        h('button', { className: 'link link--danger', ariaLabel, onclick }, icon(Trash2), 'Retirer'),
+        h('button', { className: 'link link--danger', ariaLabel, onclick }, icon(Trash2), t('zone.remove')),
       );
     });
     if (areas.length > 1) {
       const total = areas.reduce((sum, area) => sum + area, 0);
-      items.push(h('li', {}, h('strong', {}, 'Total'), h('strong', {}, formatArea(total))));
+      items.push(h('li', {}, h('strong', {}, t('zone.total')), h('strong', {}, formatArea(total))));
     }
     this.list.replaceChildren(...items);
   }

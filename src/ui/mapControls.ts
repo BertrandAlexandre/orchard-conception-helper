@@ -1,6 +1,7 @@
 /** Boutons posés sur la carte : recentrer et désactiver des arbres. */
 import L from 'leaflet';
 import { EyeOff, LocateFixed } from 'lucide';
+import { t } from '../i18n';
 import type { MapView } from '../map/mapView';
 import type { OrchardStore } from '../state/orchardStore';
 import type { SessionStore } from '../state/session';
@@ -20,9 +21,9 @@ export function createRecenterControl(mapView: MapView, orchard: OrchardStore): 
     'button',
     { className: 'button', onclick: recenter },
     icon(LocateFixed),
-    'Recentrer',
+    t('map.recenter'),
   );
-  addTooltip(button, 'R', 'Recentrer la carte sur la zone');
+  addTooltip(button, 'R', t('map.recenterTooltip'));
 
   const sync = (): void => {
     const { zone, trees } = orchard.value;
@@ -47,7 +48,7 @@ export function createDisableControl(
     const { step, disableMode } = session.value;
     if (step === 1) return;
     if (!disableMode && !orchard.value.trees.some(({ status }) => status === 'removable')) {
-      notify("Aucun arbre supprimable. Vous pouvez en placer à l'étape 2.");
+      notify(t('map.noRemovable'));
       return;
     }
     session.patch({
@@ -57,16 +58,16 @@ export function createDisableControl(
       selectedTreeId: null,
     });
     if (!disableMode) {
-      notify('Cliquez sur un arbre supprimable (pointillés) pour le désactiver ou le réactiver.');
+      notify(t('map.disableHelp'));
     }
   };
   const button = h(
     'button',
     { className: 'button button--toggle', onclick: toggle },
     icon(EyeOff),
-    'Désactiver des arbres',
+    t('map.disable'),
   );
-  addTooltip(button, 'D', 'Ignorer des arbres supprimables');
+  addTooltip(button, 'D', t('map.disableTooltip'));
 
   const sync = (): void => {
     const { step, disableMode } = session.value;

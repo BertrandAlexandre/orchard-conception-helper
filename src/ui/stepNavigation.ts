@@ -1,11 +1,12 @@
 /** Navigation entre les trois étapes. */
+import { t } from '../i18n';
 import type { SessionStore, Step } from '../state/session';
 import { h } from './dom';
 
 const STEPS: readonly { step: Step; label: string }[] = [
-  { step: 1, label: 'Zone' },
-  { step: 2, label: 'État actuel' },
-  { step: 3, label: 'Conception' },
+  { step: 1, label: t('steps.zone') },
+  { step: 2, label: t('steps.existing') },
+  { step: 3, label: t('steps.design') },
 ];
 
 export function createStepNavigation(container: HTMLElement, session: SessionStore): void {
@@ -25,5 +26,6 @@ export function createStepNavigation(container: HTMLElement, session: SessionSto
   };
   session.subscribe(sync);
   sync();
+  container.ariaLabel = t('steps.label');
   container.append(...buttons.map(({ element }) => element));
 }

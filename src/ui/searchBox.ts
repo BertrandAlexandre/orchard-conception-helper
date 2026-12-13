@@ -1,4 +1,5 @@
 /** Recherche d'une adresse ou d'une commune. */
+import { t } from '../i18n';
 import type { MapView } from '../map/mapView';
 import { Search } from 'lucide';
 import { searchPlaces, type Place } from '../services/ign';
@@ -11,8 +12,8 @@ const PLACE_ZOOM = 17;
 export function createSearchBox(mapView: MapView): HTMLElement {
   const input = h('input', {
     type: 'search',
-    placeholder: 'Adresse ou commune',
-    ariaLabel: 'Adresse ou commune',
+    placeholder: t('search.placeholder'),
+    ariaLabel: t('search.placeholder'),
     required: true,
     minLength: 3,
   });
@@ -21,7 +22,7 @@ export function createSearchBox(mapView: MapView): HTMLElement {
     'form',
     { className: 'search' },
     input,
-    h('button', { className: 'button' }, icon(Search), 'Chercher'),
+    h('button', { className: 'button' }, icon(Search), t('search.submit')),
     results,
   );
 
@@ -41,9 +42,9 @@ export function createSearchBox(mapView: MapView): HTMLElement {
         ),
       );
       results.hidden = places.length === 0;
-      if (places.length === 0) notify('Aucun lieu trouvé.');
+      if (places.length === 0) notify(t('search.noResult'));
     } catch {
-      notify("La recherche d'adresse ne répond pas. Réessayez dans un instant.", 'error');
+      notify(t('search.failed'), 'error');
     }
   };
 

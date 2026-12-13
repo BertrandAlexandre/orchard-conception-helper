@@ -20,6 +20,7 @@ import { contentPositions, metersPerPixel } from '../domain/geo';
 import { treeDetails } from '../domain/orchard';
 import { assessTrees } from '../domain/spacing';
 import type { Orchard, Ring, Tree } from '../domain/types';
+import { LANGUAGE } from '../i18n';
 import { IGN_ATTRIBUTION, MAX_TILE_ZOOM, type TileSource } from '../map/tileSources';
 import { fetchWithRetry } from '../services/http';
 
@@ -295,6 +296,6 @@ function drawScale(context: CanvasRenderingContext2D, frame: Frame, top: number)
 
   context.font = `400 18px ${FONT}`;
   context.textAlign = 'right';
-  const date = new Date().toLocaleDateString('fr-FR');
+  const date = new Date().toLocaleDateString(LANGUAGE, { dateStyle: 'medium' });
   context.fillText(`${IGN_ATTRIBUTION} – ${date}`, frame.width - 100, top + 100);
 }

@@ -1,5 +1,6 @@
 /** Raccourcis du clavier et du clic droit. */
 import { removeTree } from '../domain/orchard';
+import { t } from '../i18n';
 import type { MapController } from '../map/mapController';
 import type { ZoneDrawing } from '../map/zoneLayer';
 import type { OrchardStore } from '../state/orchardStore';
@@ -38,7 +39,7 @@ export function installShortcuts(
     if (!tree || getSelection()?.toString()) return;
     event.preventDefault();
     session.patch({ copiedTree: tree, disableMode: false });
-    notify('Arbre copié. Ctrl+V le colle sous la souris ; Échap ou clic droit pour annuler.');
+    notify(t('tree.copied'));
   };
 
   document.addEventListener('keydown', (event) => {

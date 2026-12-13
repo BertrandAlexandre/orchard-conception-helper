@@ -3,6 +3,7 @@ import { Axe, TreeDeciduous } from 'lucide';
 import { addVariant, filterByName, findDimensions, groupByCategory } from '../domain/catalog';
 import { fullTreeName } from '../domain/orchard';
 import type { Catalog, CatalogSpecies, TreeKind } from '../domain/types';
+import { t, tCount } from '../i18n';
 import type { CatalogStore } from '../state/catalogStore';
 import type { SessionStore } from '../state/session';
 import { h } from './dom';
@@ -13,8 +14,8 @@ import { createLegend } from './legend';
 
 /** Choix proposés à l'étape 2 ; à l'étape 3, les arbres sont toujours à planter. */
 const EXISTING_STATUSES = [
-  { status: 'kept', label: 'À conserver', node: TreeDeciduous },
-  { status: 'removable', label: 'Supprimable', node: Axe },
+  { status: 'kept', label: t('library.keep'), node: TreeDeciduous },
+  { status: 'removable', label: t('library.removable'), node: Axe },
 ] as const;
 
 export class LibraryPanel {
@@ -38,8 +39,8 @@ export class LibraryPanel {
   private readonly legend = createLegend();
   private readonly filter = h('input', {
     type: 'search',
-    placeholder: 'Filtrer les arbres',
-    ariaLabel: 'Filtrer les arbres',
+    placeholder: t('library.filter'),
+    ariaLabel: t('library.filter'),
   });
   private readonly list = h('div', { className: 'library' });
   private pickers: KindPicker[] = [];
@@ -99,15 +100,15 @@ export class LibraryPanel {
     const items = groupByCategory(this.catalog.value.species).flatMap(({ category, species }) => {
       const sections = species.flatMap((item) => this.createSpecies(item, query));
       if (sections.length === 0) return [];
-      const title = category || 'Sans catégorie';
+      const title = category || t('library.noCategory');
       const count = String(sections.length);
       const section = this.createSection(categoryKey(category), title, count, query, sections);
       section.classList.add('library__category');
-      section.querySelector('summary')!.title = `${count} espèce${sections.length > 1 ? 's' : ''}`;
+      section.querySelector('summary')!.title = tCount('library.speciesCount', sections.length);
       return [section];
     });
     if (items.length > 0) this.list.replaceChildren(...items);
-    else this.list.replaceChildren(h('p', { className: 'muted' }, 'Aucun arbre ne correspond.'));
+    else this.list.replaceChildren(h('p', { className: 'muted' }, t('library.noMatch')));
     this.sync();
   }
 
@@ -127,7 +128,7 @@ export class LibraryPanel {
       speciesMatches ? '' : query,
     );
     this.pickers.push(picker);
-    const size = `${formatMeters(height)} de haut`;
+    const size = t('library.tall', { height: formatMeters(height) });
     const section = this.createSection(speciesKey(name), name, size, query, [picker.element]);
     if (varieties.length === 0) this.armOnClick(section, name);
     return [section];
@@ -196,7 +197,7 @@ export class LibraryPanel {
 
   private sync(): void {
     const { step, armedKind, existingStatus } = this.session.value;
-    this.title.textContent = step === 2 ? 'État actuel du verger' : 'Concevoir le verger';
+    this.title.textContent = step === 2 ? t('library.existingTitle') : t('library.designTitle');
     this.statusChoice.hidden = step !== 2;
     this.legend.hidden = step !== 3;
     this.help.textContent = this.helpText();
@@ -212,18 +213,20 @@ export class LibraryPanel {
   private helpText(): string {
     const { step, armedKind } = this.session.value;
     if (armedKind) {
-      return `Cliquez sur la carte pour placer : ${this.describe(armedKind)}. Clic droit ou Échap pour annuler.`;
+      return t('library.armedHelp', { tree: this.describe(armedKind) });
     }
-    const trees = step === 2 ? 'les arbres déjà en place' : 'les arbres à planter';
-    return `Placez ${trees} : choisissez une espèce, puis cliquez sur la carte. Cliquez sur un arbre de la carte pour le modifier, puis Ctrl+C et Ctrl+V pour le copier.`;
+    return step === 2 ? t('library.existingHelp') : t('library.designHelp');
   }
 
   /** Par exemple « Pommier Golden sur M9 (hauteur 2,5 m, diamètre 2 m) ». */
   private describe(kind: TreeKind): string {
     const dimensions = findDimensions(this.catalog.value, kind);
     if (!dimensions) return fullTreeName(kind);
-    const { height, diameter } = dimensions;
-    return `${fullTreeName(kind)} (hauteur ${formatMeters(height)}, diamètre ${formatMeters(diameter)})`;
+    return t('library.treeSize', {
+      tree: fullTreeName(kind),
+      height: formatMeters(dimensions.height),
+      diameter: formatMeters(dimensions.diameter),
+    });
   }
 }
 

@@ -2,6 +2,7 @@
 import L from 'leaflet';
 import { contentPositions } from '../domain/geo';
 import type { Orchard, Position } from '../domain/types';
+import { t } from '../i18n';
 import {
   AERIAL_SOURCE,
   CADASTRE_SOURCE,
@@ -30,14 +31,16 @@ export class MapView {
 
     const aerial = createTileLayer(AERIAL_SOURCE).addTo(this.map);
     const plan = createTileLayer(PLAN_SOURCE);
-    L.control.zoom({ position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' })
+    L.control.zoom({ position: 'topright', zoomInTitle: t('map.zoomIn'), zoomOutTitle: t('map.zoomOut') })
       .addTo(this.map);
-    L.control
+    const layers = L.control
       .layers(
         { [AERIAL_SOURCE.name]: aerial, [PLAN_SOURCE.name]: plan },
         { [CADASTRE_SOURCE.name]: this.cadastre },
       )
       .addTo(this.map);
+    layers.getContainer()!.querySelector<HTMLElement>('.leaflet-control-layers-toggle')!.title =
+      t('map.layers');
     L.control.scale({ imperial: false, position: 'bottomright' }).addTo(this.map);
 
     this.map.on('baselayerchange', ({ layer }) => {

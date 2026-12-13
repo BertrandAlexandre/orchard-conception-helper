@@ -4,6 +4,7 @@ import { findDimensions } from '../domain/catalog';
 import { ringContains } from '../domain/geo';
 import { addRings, addTree, createTree } from '../domain/orchard';
 import type { Position, Tree, TreeKind } from '../domain/types';
+import { t } from '../i18n';
 import { fetchParcelAt } from '../services/ign';
 import type { CatalogStore } from '../state/catalogStore';
 import type { OrchardStore } from '../state/orchardStore';
@@ -66,26 +67,26 @@ export class MapController {
   private async addParcel(position: Position): Promise<void> {
     if (this.isLoadingParcel) return;
     if (this.map.getZoom() < MIN_PARCEL_ZOOM) {
-      notify('Zoomez davantage pour choisir une parcelle.');
+      notify(t('zone.zoomMore'));
       return;
     }
     if (this.orchard.value.zone.some((ring) => ringContains(ring, position))) {
-      notify('Cet endroit fait déjà partie de la zone.');
+      notify(t('zone.alreadyInside'));
       return;
     }
 
     this.isLoadingParcel = true;
-    notify('Recherche de la parcelle…');
+    notify(t('zone.parcelSearching'));
     try {
       const parcel = await fetchParcelAt(position);
       if (parcel) {
         this.orchard.update((orchard) => addRings(orchard, parcel.rings));
-        notify(`Parcelle ${parcel.label} ajoutée.`);
+        notify(t('zone.parcelAdded', { label: parcel.label }));
       } else {
-        notify('Aucune parcelle cadastrale à cet endroit. Vous pouvez dessiner la zone.', 'error');
+        notify(t('zone.parcelNone'), 'error');
       }
     } catch {
-      notify('Le cadastre ne répond pas. Réessayez ou dessinez la zone à la main.', 'error');
+      notify(t('zone.parcelFailed'), 'error');
     } finally {
       this.isLoadingParcel = false;
     }
@@ -115,12 +116,12 @@ export class MapController {
     const { step, copiedTree, existingStatus } = this.session.value;
     if (!copiedTree) return;
     if (step === 1) {
-      notify("Passez à l'étape 2 ou 3 pour coller un arbre.");
+      notify(t('tree.pasteWrongStep'));
       return;
     }
     const position = this.pointedPosition();
     if (!position) {
-      notify('Placez la souris sur la carte pour coller un arbre.');
+      notify(t('tree.pasteOutside'));
       return;
     }
     const { id: _, ...data } = copiedTree;

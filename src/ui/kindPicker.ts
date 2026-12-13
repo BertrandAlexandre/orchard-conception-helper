@@ -2,6 +2,7 @@
 import { Plus } from 'lucide';
 import { filterByName, matchName, MAX_NAME_LENGTH, sameName } from '../domain/catalog';
 import type { CatalogSpecies, CatalogVariant, TreeKind } from '../domain/types';
+import { t, tCount } from '../i18n';
 import { h } from './dom';
 import { icon } from './icons';
 
@@ -11,8 +12,8 @@ const MAX_PROPOSALS = 5;
 export type Choice = 'rootstock' | 'variety';
 
 const PLACEHOLDERS: Record<Choice, string> = {
-  rootstock: 'Chercher un porte-greffe',
-  variety: 'Chercher une variété',
+  rootstock: t('library.searchRootstock'),
+  variety: t('library.searchVariety'),
 };
 
 export interface PickerActions {
@@ -37,7 +38,7 @@ export class KindPicker {
     varietyQuery: string,
   ) {
     const { name, rootstocks, varieties } = species;
-    this.withoutVariety = createChip('Sans variété', () => {
+    this.withoutVariety = createChip(t('library.withoutVariety'), () => {
       if (this.withoutVariety.ariaPressed === 'true') actions.stop();
       else actions.choose('variety', '');
     });
@@ -135,12 +136,12 @@ class VariantSearch {
               'button',
               { className: 'chip chip--add', onclick: () => this.addQuery() },
               icon(Plus),
-              `Ajouter « ${this.query} »`,
+              t('library.addName', { name: this.query }),
             ),
           ]
         : []),
       ...(hiddenCount > 0
-        ? [h('span', { className: 'muted' }, `et ${hiddenCount} autre${hiddenCount > 1 ? 's' : ''}…`)]
+        ? [h('span', { className: 'muted' }, tCount('library.more', hiddenCount))]
         : []),
     );
     chips.find(({ textContent }) => textContent === focusedName)?.focus();

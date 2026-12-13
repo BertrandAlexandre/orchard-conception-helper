@@ -15,6 +15,7 @@ import { metersPerPixel, snapPosition } from '../domain/geo';
 import { treeDetails, updateTree } from '../domain/orchard';
 import { assessTrees, type TreeAssessment } from '../domain/spacing';
 import type { Tree } from '../domain/types';
+import { t } from '../i18n';
 import type { OrchardStore } from '../state/orchardStore';
 import type { SessionStore } from '../state/session';
 import { h } from '../ui/dom';
@@ -111,7 +112,7 @@ export class TreeLayer {
 
     const status = assessment ? RATING_LABELS[assessment.rating] : STATUS_LABELS[tree.status];
     const details = treeDetails(tree);
-    const states = [tree.disabled && 'désactivé', tree.locked && 'verrouillé'];
+    const states = [tree.disabled && t('map.disabled'), tree.locked && t('map.locked')];
     const description = [tree.species, ...details, status, ...states]
       .filter(Boolean)
       .join(' – ');

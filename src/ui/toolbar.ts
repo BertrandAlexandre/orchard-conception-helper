@@ -2,6 +2,7 @@
 import { BookOpen, CircleQuestionMark, FilePlus2, ImageDown, Link, Redo2, Undo2, type IconNode } from 'lucide';
 import { EMPTY_ORCHARD } from '../domain/orchard';
 import { exportPng } from '../export/pngExport';
+import { t } from '../i18n';
 import type { MapView } from '../map/mapView';
 import type { OrchardStore } from '../state/orchardStore';
 import type { SessionStore } from '../state/session';
@@ -22,15 +23,15 @@ export function createToolbar(
   const startOver = (): void => {
     orchard.update(() => EMPTY_ORCHARD);
     session.goToStep(1);
-    notify('Verger vidé. « Annuler » permet de le retrouver.');
+    notify(t('toolbar.emptied'));
   };
 
   const copyLink = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(location.href);
-      notify('Lien copié : il contient tout le verger.');
+      notify(t('toolbar.linkCopied'));
     } catch {
-      notify("Copie impossible : copiez l'adresse depuis la barre du navigateur.", 'error');
+      notify(t('toolbar.linkNotCopied'), 'error');
     }
   };
 
@@ -38,18 +39,18 @@ export function createToolbar(
     // Le raccourci clavier ne tient pas compte du bouton désactivé.
     if (exportButton.disabled) return;
     exportButton.disabled = true;
-    notify("Création de l'image…");
+    notify(t('toolbar.pngCreating'));
     try {
       const { blob, missingTiles } = await exportPng(
         orchard.value,
         mapView.baseSource,
         mapView.map.getBounds(),
       );
-      downloadFile(blob, 'verger.png');
-      if (missingTiles === 0) notify('Image enregistrée.');
-      else notify('Image enregistrée, mais une partie du fond de carte manque.', 'error');
+      downloadFile(blob, t('toolbar.pngFileName'));
+      if (missingTiles === 0) notify(t('toolbar.pngSaved'));
+      else notify(t('toolbar.pngIncomplete'), 'error');
     } catch {
-      notify("L'image n'a pas pu être créée. Réessayez.", 'error');
+      notify(t('toolbar.pngFailed'), 'error');
     } finally {
       exportButton.disabled = false;
     }
@@ -72,9 +73,9 @@ export function createToolbar(
     return group;
   };
 
-  const undo = createButton(Undo2, 'Annuler', () => orchard.undo(), 'Ctrl+Z');
-  const redo = createButton(Redo2, 'Rétablir', () => orchard.redo(), 'Ctrl+Y');
-  const exportButton = createButton(ImageDown, 'Enregistrer en PNG', () => void savePng(), 'Alt+P');
+  const undo = createButton(Undo2, t('toolbar.undo'), () => orchard.undo(), 'Ctrl+Z');
+  const redo = createButton(Redo2, t('toolbar.redo'), () => orchard.redo(), 'Ctrl+Y');
+  const exportButton = createButton(ImageDown, t('toolbar.savePng'), () => void savePng(), 'Alt+P');
 
   const syncHistory = (): void => {
     undo.disabled = !orchard.canUndo;
@@ -84,18 +85,18 @@ export function createToolbar(
   syncHistory();
 
   container.append(
-    createGroup('Historique', undo, redo),
+    createGroup(t('toolbar.history'), undo, redo),
     createGroup(
-      'Verger et catalogue',
-      createButton(FilePlus2, 'Nouveau', startOver, 'Alt+N', 'Vider le verger'),
-      createButton(BookOpen, 'Catalogue', openCatalog, 'Alt+C'),
+      t('toolbar.orchard'),
+      createButton(FilePlus2, t('toolbar.new'), startOver, 'Alt+N', t('toolbar.newTooltip')),
+      createButton(BookOpen, t('toolbar.catalog'), openCatalog, 'Alt+C'),
     ),
     createGroup(
-      'Partage',
-      createButton(Link, 'Copier le lien', () => void copyLink(), 'Alt+L'),
+      t('toolbar.share'),
+      createButton(Link, t('toolbar.copyLink'), () => void copyLink(), 'Alt+L'),
       exportButton,
     ),
-    createGroup('Aide', createButton(CircleQuestionMark, 'Aide', openHelp, '?')),
+    createGroup(t('toolbar.help'), createButton(CircleQuestionMark, t('toolbar.help'), openHelp, '?')),
   );
   return {
     n: startOver,

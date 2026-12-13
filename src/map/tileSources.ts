@@ -1,4 +1,5 @@
 /** Fonds de carte de l'IGN, utilisés par la carte et par l'export PNG. */
+import { t } from '../i18n';
 
 export interface TileSource {
   readonly name: string;
@@ -20,16 +21,16 @@ function wmtsUrl(layer: string, format: 'jpeg' | 'png'): string {
 }
 
 export const AERIAL_SOURCE: TileSource = {
-  name: 'Photo aérienne',
+  name: t('map.aerial'),
   url: wmtsUrl('ORTHOIMAGERY.ORTHOPHOTOS', 'jpeg'),
 };
 
 export const PLAN_SOURCE: TileSource = {
-  name: 'Plan IGN',
+  name: t('map.plan'),
   url: wmtsUrl('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'png'),
 };
 
 export const CADASTRE_SOURCE: TileSource = {
-  name: 'Cadastre',
+  name: t('map.cadastre'),
   url: wmtsUrl('CADASTRALPARCELS.PARCELLAIRE_EXPRESS', 'png'),
 };

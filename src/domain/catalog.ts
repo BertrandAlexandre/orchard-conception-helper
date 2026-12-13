@@ -1,4 +1,5 @@
 /** Lecture, validation et recherche dans un catalogue d'arbres. */
+import { LANGUAGE, t } from '../i18n';
 import type {
   Catalog,
   CatalogSpecies,
@@ -24,7 +25,7 @@ export function normalizeDimension(kind: keyof Dimensions, value: number): numbe
 
 /** Compare deux noms sans tenir compte de la casse. */
 export function sameName(a: string, b: string): boolean {
-  return a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr');
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 /** Nettoie un nom saisi et reprend l'écriture du catalogue s'il y figure (« golden » → « Golden »). */
@@ -45,6 +46,11 @@ function simplify(text: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '');
+}
+
+/** Trie par ordre alphabétique, dans la langue de l'interface. */
+export function sortByName<T extends { name: string }>(items: readonly T[]): T[] {
+  return items.toSorted((a, b) => a.name.localeCompare(b.name, LANGUAGE));
 }
 
 /** Ajoute une variété ou un porte-greffe sans dimensions, en fin de liste. */
@@ -96,7 +102,7 @@ export interface CategoryGroup {
 /** Catégories utilisées, par ordre alphabétique. */
 export function listCategories(species: readonly CatalogSpecies[]): string[] {
   const categories = new Set(species.map(({ category }) => category).filter(Boolean));
-  return [...categories].sort((a, b) => a.localeCompare(b, 'fr'));
+  return [...categories].sort((a, b) => a.localeCompare(b, LANGUAGE));
 }
 
 /** Regroupe les espèces par catégorie ; celles qui ne sont pas classées sont à la fin. */
@@ -130,7 +136,7 @@ export function parseCatalogJson(json: string): Catalog {
   try {
     data = JSON.parse(json);
   } catch {
-    throw new Error("Le fichier n'est pas un JSON valide.");
+    throw new Error(t('catalogError.notJson'));
   }
   return validateCatalog(data);
 }
@@ -141,22 +147,22 @@ export function parseCatalogJson(json: string): Catalog {
  */
 export function validateCatalog(data: unknown): Catalog {
   if (!isRecord(data) || !Array.isArray(data.species)) {
-    throw new Error('Catalogue invalide : la liste « species » est absente.');
+    throw new Error(t('catalogError.noSpecies'));
   }
   if (data.version !== 1) {
-    throw new Error('Catalogue invalide : seule la version 1 est prise en charge.');
+    throw new Error(t('catalogError.version'));
   }
   const species = data.species.map(validateSpecies);
-  assertUniqueNames(species, 'le catalogue');
+  assertUniqueNames(species, (name) => t('catalogError.duplicateSpecies', { name }));
   return {
     version: 1,
-    name: typeof data.name === 'string' && data.name.trim() ? cleanName(data.name) : 'Catalogue',
+    name: typeof data.name === 'string' && data.name.trim() ? cleanName(data.name) : t('catalog.title'),
     species,
   };
 }
 
 function validateSpecies(data: unknown, index: number): CatalogSpecies {
-  const name = readName(data, `l'espèce n° ${index + 1}`);
+  const name = readName(data, t('catalogError.speciesNoName', { number: index + 1 }));
   const record = convertRadius(data as Record<string, unknown>);
   return {
     name,
@@ -164,27 +170,29 @@ function validateSpecies(data: unknown, index: number): CatalogSpecies {
     category: typeof record.category === 'string' ? cleanName(record.category) : '',
     height: readDimension(record, 'height', name),
     diameter: readDimension(record, 'diameter', name),
-    varieties: validateVariants(record.varieties, 'variétés', name),
+    varieties: validateVariants(record.varieties, 'varieties', name),
     // Absents des catalogues créés avant l'ajout des porte-greffes.
-    rootstocks: validateVariants(record.rootstocks, 'porte-greffes', name),
+    rootstocks: validateVariants(record.rootstocks, 'rootstocks', name),
   };
 }
 
 /** Lit les variétés ou les porte-greffes d'une espèce ; la liste est facultative. */
-function validateVariants(data: unknown, label: string, species: string): CatalogVariant[] {
+function validateVariants(data: unknown, list: VariantList, species: string): CatalogVariant[] {
   const items = data ?? [];
   if (!Array.isArray(items)) {
-    throw new Error(`Catalogue invalide : les ${label} de « ${species} » doivent être une liste.`);
+    throw new Error(t(`catalogError.${list}NotList`, { species }));
   }
+  const noNameKey =
+    list === 'varieties' ? 'catalogError.varietyNoName' : 'catalogError.rootstockNoName';
   const variants = items.map((item, index) =>
-    validateVariant(item, `l'élément n° ${index + 1} des ${label} de « ${species} »`),
+    validateVariant(item, t(noNameKey, { number: index + 1, species })),
   );
-  assertUniqueNames(variants, `les ${label} de « ${species} »`);
+  assertUniqueNames(variants, (name) => t('catalogError.duplicateVariant', { name, species }));
   return variants;
 }
 
-function validateVariant(data: unknown, label: string): CatalogVariant {
-  const name = readName(data, label);
+function validateVariant(data: unknown, noNameError: string): CatalogVariant {
+  const name = readName(data, noNameError);
   const record = convertRadius(data as Record<string, unknown>);
   return {
     name,
@@ -199,9 +207,9 @@ function convertRadius(record: Record<string, unknown>): Record<string, unknown>
   return { ...record, diameter: record.radius * 2 };
 }
 
-function readName(data: unknown, label: string): string {
+function readName(data: unknown, noNameError: string): string {
   if (!isRecord(data) || typeof data.name !== 'string' || !data.name.trim()) {
-    throw new Error(`Catalogue invalide : ${label} n'a pas de nom.`);
+    throw new Error(noNameError);
   }
   return cleanName(data.name);
 }
@@ -213,20 +221,18 @@ function readDimension(
 ): number {
   const value = record[kind];
   const normalized = typeof value === 'number' && value > 0 ? normalizeDimension(kind, value) : null;
-  if (normalized === null) {
-    const label = kind === 'height' ? 'la hauteur' : 'le diamètre';
-    throw new Error(`Catalogue invalide : ${label} de « ${owner} » doit être un nombre positif.`);
-  }
+  if (normalized === null) throw new Error(t(`catalogError.${kind}`, { name: owner }));
   return normalized;
 }
 
-function assertUniqueNames(items: readonly { name: string }[], container: string): void {
+function assertUniqueNames(
+  items: readonly { name: string }[],
+  duplicateError: (name: string) => string,
+): void {
   const seen = new Set<string>();
   for (const { name } of items) {
-    const key = name.toLocaleLowerCase('fr');
-    if (seen.has(key)) {
-      throw new Error(`Catalogue invalide : « ${name} » est en double dans ${container}.`);
-    }
+    const key = name.toLowerCase();
+    if (seen.has(key)) throw new Error(duplicateError(name));
     seen.add(key);
   }
 }

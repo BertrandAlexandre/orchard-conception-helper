@@ -67,6 +67,16 @@ Après `Ctrl+C`, le curseur devient une croix et les arbres ne bougent plus, pou
 
 Un arbre collé suit l'étape affichée : à l'étape 3, il est toujours à planter.
 
+## Langues
+
+L'interface est en français si la locale du navigateur est francophone (`fr`, `fr-BE`, `fr-CA`…), et en anglais dans tous les autres cas.
+
+Les textes sont dans `src/i18n/fr.json` et `src/i18n/en.json`. Les deux fichiers doivent avoir les mêmes clés et les mêmes repères, comme `{name}` : la compilation et les tests signalent les oublis. Dans le code, `t('section.cle')` renvoie le texte dans la bonne langue.
+
+`src/i18n/catalog.en.json` traduit les noms du catalogue par défaut ; un nom absent reste en français. Les noms enregistrés dans un lien ou dans un catalogue modifié ne sont pas traduits.
+
+Pour ajouter une langue, créez son fichier, puis déclarez-la dans `src/i18n/index.ts` et dans `src/data/defaultCatalog.ts`.
+
 ## Règle d'espacement
 
 On mesure l'espace entre les deux ramures. **M** est la moyenne des rayons des deux arbres (un quart de la somme de leurs diamètres).
@@ -121,6 +131,7 @@ src/
 ├── main.ts         Point d'entrée, relie tous les éléments
 ├── domain/         Règles métier sans interface : espacement, géométrie, catalogue
 ├── data/           Catalogue par défaut (JSON)
+├── i18n/           Traductions en français et en anglais
 ├── state/          État du verger (avec annulation), du catalogue et de l'interface
 ├── persistence/    Encodage du verger dans l'URL et du catalogue dans les cookies
 ├── services/       Appels aux API de l'IGN

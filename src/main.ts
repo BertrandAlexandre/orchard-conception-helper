@@ -2,6 +2,7 @@
 import 'leaflet/dist/leaflet.css';
 import './styles/main.css';
 import { addRings } from './domain/orchard';
+import { t, translatePage } from './i18n';
 import { MapController } from './map/mapController';
 import { MapView } from './map/mapView';
 import { TreeLayer } from './map/treeLayer';
@@ -23,13 +24,15 @@ import { createToolbar } from './ui/toolbar';
 import { TreePanel } from './ui/treePanel';
 import { ZonePanel } from './ui/zonePanel';
 
+translatePage();
+
 // --- États -----------------------------------------------------------------
 
 const orchard = new OrchardStore();
 const session = new SessionStore();
 const catalog = new CatalogStore(() =>
   notify(
-    "Le catalogue n'a pas pu être mémorisé (trop volumineux ou cookies bloqués). Pensez à l'exporter.",
+    t('app.catalogNotSaved'),
     'error',
   ),
 );
@@ -97,7 +100,7 @@ function openOrchardFromUrl(): void {
     session.goToStep(suggestStep(orchard.value));
     mapView.fitOrchard(orchard.value);
   } catch {
-    notify('Ce lien est incomplet ou abîmé : le verger ne peut pas être ouvert.', 'error');
+    notify(t('app.brokenLink'), 'error');
   }
 }
 

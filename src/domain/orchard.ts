@@ -1,4 +1,5 @@
 /** Création et modification d'un verger. Toutes les fonctions renvoient un nouvel objet. */
+import { t } from '../i18n';
 import { snapPosition } from './geo';
 import type { Orchard, Position, Ring, Tree, TreeKind } from './types';
 
@@ -63,10 +64,14 @@ export function removeRing(orchard: Orchard, index: number): Orchard {
 /** Informations complémentaires renseignées : variété, porte-greffe, puis provenance et année. */
 export function treeDetails({ variety, rootstock, origin, plantingYear }: Tree): string[] {
   const provenance = [origin, plantingYear].filter(Boolean).join(', ');
-  return [variety, rootstock && `sur ${rootstock}`, provenance].filter(Boolean);
+  return [variety, rootstock && graftedOn(rootstock), provenance].filter(Boolean);
 }
 
 /** Nom complet, par exemple « Pommier Reinette grise sur M9 ». */
 export function fullTreeName({ species, variety, rootstock }: TreeKind): string {
-  return [species, variety, rootstock && `sur ${rootstock}`].filter(Boolean).join(' ');
+  return [species, variety, rootstock && graftedOn(rootstock)].filter(Boolean).join(' ');
+}
+
+function graftedOn(rootstock: string): string {
+  return t('common.onRootstock', { rootstock });
 }

@@ -11,6 +11,7 @@ import {
 import { fullTreeName, PLANTING_YEAR_LIMITS, removeTree, updateTree } from '../domain/orchard';
 import { assessTrees, type NeighborSpacing } from '../domain/spacing';
 import type { Dimensions, Tree, TreeKind, TreeStatus } from '../domain/types';
+import { t } from '../i18n';
 import type { CatalogStore } from '../state/catalogStore';
 import type { OrchardStore } from '../state/orchardStore';
 import type { SessionStore } from '../state/session';
@@ -30,27 +31,27 @@ export class TreePanel {
   private readonly element: HTMLElement;
   private readonly title = h('h2');
   private readonly species = h('select');
-  private readonly variety = new NameSelect('Variété', 'Non précisée', (variety) =>
+  private readonly variety = new NameSelect(t('common.variety'), t('tree.noVariety'), (variety) =>
     this.changeKind({ variety }),
   );
-  private readonly rootstock = new NameSelect('Porte-greffe', 'Non précisé', (rootstock) =>
+  private readonly rootstock = new NameSelect(t('common.rootstock'), t('tree.noRootstock'), (rootstock) =>
     this.changeKind({ rootstock }),
   );
   private readonly status = h('select');
   /** Masqué à l'étape 3, réservée aux arbres à planter. */
-  private readonly statusField = field('Statut', this.status);
+  private readonly statusField = field(t('tree.status'), this.status);
   private readonly height = createDimensionInput('height');
   private readonly diameter = createDimensionInput('diameter');
   private readonly origin = h('input', {
     type: 'text',
     maxLength: MAX_NAME_LENGTH,
-    placeholder: 'Pépinière, greffe…',
+    placeholder: t('tree.originPlaceholder'),
   });
   private readonly year = h('input', {
     type: 'number',
     min: String(PLANTING_YEAR_LIMITS.min),
     max: String(PLANTING_YEAR_LIMITS.max),
-    placeholder: 'Inconnue',
+    placeholder: t('tree.unknownYear'),
   });
   private readonly lock = h('button', { className: 'button', onclick: () => this.toggleLock() });
   private readonly spacing = h('div', { className: 'spacing' });
@@ -65,15 +66,15 @@ export class TreePanel {
       ...Object.entries(STATUS_LABELS).map(([value, label]) => h('option', { value }, label)),
     );
     const close = (): void => session.patch({ selectedTreeId: null });
-    const closeButton = h('button', { className: 'link', onclick: close }, icon(X), 'Fermer');
-    addTooltip(closeButton, 'Échap');
+    const closeButton = h('button', { className: 'link', onclick: close }, icon(X), t('common.close'));
+    addTooltip(closeButton, t('keys.escape'));
     const removeButton = h(
       'button',
       { className: 'button button--danger', onclick: () => this.remove() },
       icon(Trash2),
-      'Supprimer',
+      t('common.remove'),
     );
-    addTooltip(removeButton, 'Suppr');
+    addTooltip(removeButton, t('keys.delete'));
     this.element = h(
       'section',
       { className: 'panel panel--tree', hidden: true },
@@ -87,13 +88,13 @@ export class TreePanel {
       h(
         'div',
         { className: 'fields' },
-        field('Espèce', this.species),
-        field('Variété', this.variety.element),
-        field('Porte-greffe', this.rootstock.element),
-        field('Hauteur (m)', this.height),
-        field('Diamètre ramure (m)', this.diameter),
-        field('Provenance', this.origin),
-        field('Année de plantation', this.year),
+        field(t('common.species'), this.species),
+        field(t('common.variety'), this.variety.element),
+        field(t('common.rootstock'), this.rootstock.element),
+        field(t('common.height'), this.height),
+        field(t('tree.crownDiameter'), this.diameter),
+        field(t('tree.origin'), this.origin),
+        field(t('tree.plantingYear'), this.year),
         this.statusField,
       ),
       h(
@@ -205,9 +206,9 @@ export class TreePanel {
     this.year.value = tree.plantingYear === null ? '' : String(tree.plantingYear);
     this.lock.replaceChildren(
       icon(tree.locked ? LockOpen : Lock),
-      tree.locked ? 'Déverrouiller' : 'Verrouiller',
+      tree.locked ? t('tree.unlock') : t('tree.lock'),
     );
-    this.lock.title = tree.locked ? 'Autoriser le déplacement' : 'Empêcher le déplacement';
+    this.lock.title = tree.locked ? t('tree.unlockTooltip') : t('tree.lockTooltip');
     this.renderSpacing(tree);
   }
 
@@ -232,15 +233,20 @@ export class TreePanel {
 function describe({ neighbor, gap, min, max, shade }: NeighborSpacing): string {
   const name = fullTreeName(neighbor);
   const subject = {
-    received: `${name}, au sud, lui fait de l'ombre`,
-    cast: `${name}, au nord, est dans son ombre`,
+    received: t('tree.shadedBy', { name }),
+    cast: t('tree.shades', { name }),
     none: name,
   }[shade];
   const distance =
     gap < 0
-      ? `ramures superposées sur ${formatMeters(-gap)}`
-      : `${formatMeters(gap)} entre les ramures`;
-  return `${subject} : ${distance} (${formatMeters(min)} à ${formatMeters(max)} conseillés)`;
+      ? t('tree.overlap', { distance: formatMeters(-gap) })
+      : t('tree.gap', { distance: formatMeters(gap) });
+  return t('tree.neighbor', {
+    subject,
+    distance,
+    min: formatMeters(min),
+    max: formatMeters(max),
+  });
 }
 
 function createDimensionInput(kind: keyof Dimensions): HTMLInputElement {
