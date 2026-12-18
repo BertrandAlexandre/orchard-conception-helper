@@ -228,5 +228,18 @@
     "new": "New orchard",
     "openCatalog": "Open the catalogue",
     "openHelp": "Open this help"
+  },
+  "cookies": {
+    "title": "Cookies",
+    "intro": "This site uses cookies and your browser's storage to work properly.",
+    "withoutTitle": "If you decline them, your experience will be limited:",
+    "noAutosave": "your work will not be saved automatically;",
+    "noCatalog": "your catalogue will not be saved.",
+    "alternative": "You can still bookmark the page address (“Copy link”) to save your orchard, and export the catalogue as JSON.",
+    "privacy": "These cookies are only used by this site. They are not used for commercial purposes and their content is never shared with any third party.",
+    "refuse": "Decline",
+    "accept": "Accept",
+    "duration": "Your choice is kept for 6 months. You can change it at any time with the cookie button at the top of the page.",
+    "manage": "Manage cookies"
   }
 }

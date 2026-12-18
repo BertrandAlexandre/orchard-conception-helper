@@ -228,5 +228,18 @@
     "new": "Nouveau verger",
     "openCatalog": "Ouvrir le catalogue",
     "openHelp": "Ouvrir cette aide"
+  },
+  "cookies": {
+    "title": "Cookies",
+    "intro": "Ce site utilise des cookies et le stockage de votre navigateur pour bien fonctionner.",
+    "withoutTitle": "Si vous les refusez, l'expérience sera dégradée :",
+    "noAutosave": "pas de sauvegarde automatique de votre travail ;",
+    "noCatalog": "pas de sauvegarde de votre catalogue.",
+    "alternative": "Vous pourrez toujours enregistrer l'adresse de la page (« Copier le lien ») pour sauvegarder votre verger, et exporter le catalogue en JSON.",
+    "privacy": "Ces cookies ne concernent que ce site. Ils ne sont pas utilisés à des fins commerciales et leur contenu n'est transmis à aucun tiers.",
+    "refuse": "Refuser",
+    "accept": "Accepter",
+    "duration": "Votre choix est conservé 6 mois. Vous pouvez le changer à tout moment avec le bouton cookie en haut de la page.",
+    "manage": "Gérer les cookies"
   }
 }

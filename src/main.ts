@@ -8,11 +8,15 @@ import { MapController } from './map/mapController';
 import { MapView } from './map/mapView';
 import { TreeLayer } from './map/treeLayer';
 import { ZoneDrawing, ZoneLayer } from './map/zoneLayer';
+import { clearCatalogCookie } from './persistence/catalogCookie';
+import { readConsent, saveConsent, type Consent } from './persistence/consent';
+import { clearLastOrchard } from './persistence/lastOrchard';
 import { onUrlChange, readOrchardFromUrl, writeOrchardToUrl } from './persistence/urlStorage';
 import { CatalogStore } from './state/catalogStore';
 import { OrchardStore } from './state/orchardStore';
 import { SessionStore, suggestStep, type Step } from './state/session';
 import { CatalogEditor } from './ui/catalogEditor';
+import { openCookieDialog } from './ui/cookieDialog';
 import { getRequired } from './ui/dom';
 import { createHelpDialog } from './ui/helpDialog';
 import { LibraryPanel } from './ui/libraryPanel';
@@ -81,6 +85,7 @@ const withAlt = createToolbar(
   mapView,
   () => catalogEditor.open(),
   openHelp,
+  openCookies,
 );
 const recenter = createRecenterControl(mapView, orchard);
 const toggleDisableMode = createDisableControl(map, orchard, session);
@@ -120,3 +125,30 @@ openOrchardFromUrl();
 // Abonné après le chargement initial : un lien illisible n'est pas effacé de l'URL.
 orchard.subscribe(writeOrchardToUrl);
 onUrlChange(openOrchardFromUrl);
+
+// --- Cookies -----------------------------------------------------------------
+
+/** Applique le choix de l'utilisateur et le mémorise. */
+function applyConsent(consent: Consent): void {
+  saveConsent(consent);
+  if (consent === 'accepted') {
+    catalog.restore();
+    // À la racine du site, rouvre le dernier verger ; sinon mémorise celui du lien.
+    if (location.hash.length > 1) writeOrchardToUrl(orchard.value);
+    else openOrchardFromUrl();
+  } else {
+    // Efface ce qui a pu être enregistré avant le refus. Le travail en cours reste affiché.
+    clearCatalogCookie();
+    clearLastOrchard();
+  }
+}
+
+/** Rouvre la fenêtre depuis la barre d'outils ; la fermer sans choisir garde le choix précédent. */
+function openCookies(): void {
+  openCookieDialog((choice) => {
+    if (choice) applyConsent(choice);
+  });
+}
+
+// À la première visite, ou quand le choix a expiré, fermer sans choisir vaut un refus.
+if (!readConsent()) openCookieDialog((choice) => applyConsent(choice ?? 'refused'));

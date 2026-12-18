@@ -1,4 +1,4 @@
-/** Actions générales : annuler, nouveau, partager, exporter, catalogue, aide. */
+/** Actions générales : annuler, nouveau, partager, exporter, catalogue, aide, cookies. */
 import { BookOpen, CircleQuestionMark, FilePlus2, ImageDown, Link, Redo2, Undo2, type IconNode } from 'lucide';
 import { EMPTY_ORCHARD } from '../domain/orchard';
 import { exportPng } from '../export/pngExport';
@@ -7,7 +7,7 @@ import type { MapView } from '../map/mapView';
 import type { OrchardStore } from '../state/orchardStore';
 import type { SessionStore } from '../state/session';
 import { downloadFile, h } from './dom';
-import { icon } from './icons';
+import { cookieIcon, icon } from './icons';
 import { notify } from './notifications';
 import { addTooltip } from './tooltip';
 
@@ -19,6 +19,7 @@ export function createToolbar(
   mapView: MapView,
   openCatalog: () => void,
   openHelp: () => void,
+  openCookies: () => void,
 ): Record<string, () => void> {
   const startOver = (): void => {
     const { zone, trees } = orchard.value;
@@ -99,7 +100,11 @@ export function createToolbar(
       createButton(Link, t('toolbar.copyLink'), () => void copyLink(), 'Alt+L'),
       exportButton,
     ),
-    createGroup(t('toolbar.help'), createButton(CircleQuestionMark, t('toolbar.help'), openHelp, '?')),
+    createGroup(
+      t('toolbar.help'),
+      createButton(CircleQuestionMark, t('toolbar.help'), openHelp, '?'),
+      createCookieButton(openCookies),
+    ),
   );
   return {
     n: startOver,
@@ -107,4 +112,12 @@ export function createToolbar(
     l: () => void copyLink(),
     p: () => void savePng(),
   };
+}
+
+/** Bouton sans texte : son nom est lu par les lecteurs d'écran et affiché au survol. */
+function createCookieButton(onclick: () => void): HTMLButtonElement {
+  const label = t('cookies.manage');
+  const button = h('button', { className: 'button button--icon', onclick, ariaLabel: label }, cookieIcon());
+  button.dataset.tooltip = label;
+  return button;
 }

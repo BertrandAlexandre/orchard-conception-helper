@@ -13,6 +13,7 @@
   --danger: #b42318;
   --warning-soft: #fff1c4;
   --radius: 8px;
+  --logo: #0e3320; /* Couleur du logo (favicon.svg) */
   color: var(--text);
   color-scheme: light dark; /* Adapte aussi les listes, champs et barres de défilement. */
   font: 15px/1.45 system-ui, 'Segoe UI', sans-serif;
@@ -33,6 +34,7 @@
     --accent-soft: #2a4433;
     --danger: #ff9c90;
     --warning-soft: #4a3d14;
+    --logo: #9be3b4; /* favicon-dark.svg */
   }
 }
 
@@ -320,6 +322,13 @@ select {
     top: 50%;
     left: calc(100% + 7px);
     transform: translateY(-50%);
+  }
+
+  /* Dernier bouton de la barre : l'info-bulle s'aligne sur son bord droit pour rester à l'écran. */
+  .toolbar__group:last-child > [data-tooltip]:last-child::after {
+    right: 0;
+    left: auto;
+    transform: none;
   }
 }
 
@@ -1039,4 +1048,33 @@ kbd {
   .editor__column {
     flex-direction: column;
   }
+}
+
+/* Fenêtre des cookies */
+.cookie-dialog {
+  width: min(560px, 96vw);
+}
+
+.cookie-dialog__content {
+  gap: 12px;
+}
+
+.cookie-dialog__content p {
+  margin: 0;
+}
+
+.cookie-dialog__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Bouton sans texte */
+.button--icon {
+  width: 36px;
+  padding: 0;
+}
+
+.icon--logo {
+  color: var(--logo);
 }
